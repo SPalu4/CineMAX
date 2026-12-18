@@ -75,6 +75,16 @@
 - DetailActivity exported=true для adb-деплинков (коммит b919013f).
 - UI стика: карточка «Рокки Это Я» рендерится корректно (заголовок из транслита, чипы озвучек из кэша, кнопка «Смотреть», статус «Filmix: поиск…» после фолбэка).
 
+## Ответ Астры по ASTRA_BRIEF (18.12 день) → T7 «Advice» — РЕАЛИЗОВАНО
+Бриф: `ASTRA_BRIEF_1218.md` в репо (выложен на github.com/SPalu4/CineMAX, main, коммит 8c11997d — ВПЕРВЫЕ выложено на GH по просьбе пользователя).
+- **A. Rezka-фолбэк главной** (MainActivity.loadSingle): Filmix → при ошибке/пусто ОДНА попытка RezkaApi.fetchCategory (пути проверены: /action/, /drama/, /fantasy/, /comedy/, /series/, /animation/ — по ~36 карточек). Источник НЕ маскируется: чип «· Rezka» + подпись «Filmix недоступен (класс)». **Проверено на стике**: Filmix умер после 10 попыток → Rezka 18 items + постеры (log7_fallback.txt, screen7).
+- **B. T4.1 классификация** (StubCheck.StreamStatus: VALID_STREAM / PREMIUM_REQUIRED / SHORT_CLIP / EMPTY_STREAM / NETWORK_ERROR / UNVERIFIED). Сигналы: premium_content из ajax (RezkaApi.lastAjaxPremium) + длительность + «все качества = один URL». UI-тексты разделены.
+- **C. Filmix 403**: отдельный warn-лог «CF edge rejected at HTTP level (TLS handshake OK, не ClientHello)» — 403 ≠ TLS-блока.
+- Ответ Астры по h1-над-ECH: схема разумна как ДИАГНОСТИКА, но не гарантированное решение; 403 фиксировать как HTTP-отказ (сделано в C).
+
+### ⚠️ Новый баг (найден 18.12 на стике, log7_fallback.txt)
+**NPE «Attempt to read from null array» после успешного ECH dial** (filmix.gg и filmix.my): handshake OK (TLS 1.3, alpn=h2), затем OkHttp падает при чтении ответа. 10/10 попыток. Кандидат: мост чтения Go-conn / h2-кадры поверх UTlsSocket. НЕ блок для Plan B (фолбэк срабатывает после 10 попыток ≈ 2.5 мин — ДОЛГО, кандидат на сокращение: кэш «filmix dead» на сессию). Следующая задача T8.
+
 ## Сетевое окружение и тестирование (ВАЖНО, решение 18.12)
 - **ЦЕЛЕВОЙ СЦЕНАРИЙ: приложение работает полностью автономно на стике — без участия компьютера, без локального VPN/прокси на ПК.** `proxy_cinemax.py` и подобные — только dev-инструменты, НЕ runtime-зависимость.
 - На ПК **включён VPN** (датацентр-IP: alloha/kinobox/Cloudflare могут резать; результаты тестов с ПК — только диагностика, возможны ложные «блокировки»)
