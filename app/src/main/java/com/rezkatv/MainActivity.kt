@@ -566,7 +566,8 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             paint.color = Ui.ACCENT
             val pr = Ui.dp(12).toFloat()       // радиус скругления пилюли
             val ins = Ui.dp(2).toFloat()       // середина в 2dp от кромки: внешний край полоски касается границы
-            val tail = Ui.dp(6).toFloat()      // длина хвостиков по кромке
+            val tail = Ui.dp(8).toFloat()      // длина хвостиков по кромке (чуть длиннее)
+            val tipY = Ui.dp(3) / 4f           // 0.75dp: кончик хвостика касается линии кромки пилюли
             val pts = ArrayList<FloatArray>()
             fun add(x: Float, y: Float) {
                 val last = pts.lastOrNull()
@@ -583,12 +584,12 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             fun seg(x0: Float, y0: Float, x1: Float, y1: Float, n: Int) {
                 for (i in 1..n) add(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
             }
-            add(pr + tail, ins)                    // кончик хвостика сверху (сходится в точку)
-            seg(pr + tail, ins, pr, ins, 4)
+            add(pr + tail, tipY)                   // кончик хвостика сверху: у самой кромке, сходится в точку
+            seg(pr + tail, tipY, pr, ins, 4)       // лёгкий наклон к кромке
             arc(pr, pr, pr - ins, 270f, 180f, 14)  // скругление верхнего левого угла
             seg(ins, pr, ins, h - pr, 8)           // боковая вниз
             arc(pr, h - pr, pr - ins, 180f, 90f, 14) // скругление нижнего левого угла
-            seg(pr, h - ins, pr + tail, h - ins, 4)  // хвостик снизу
+            seg(pr, h - ins, pr + tail, h - tipY, 4) // хвостик снизу (кончик у нижней кромки)
             val n = pts.size
             // длина дуги → t∈[0,1]; ширина sin^0.85: толстая середина, иголки на концах
             val sArr = FloatArray(n)
