@@ -51,14 +51,14 @@ object StubCheck {
     /** Длительность потока в секундах; null = не удалось определить. */
     fun probe(url: String): Probe? {
         val body = try { fetchChunked(url) } catch (e: Exception) {
-            android.util.Log.w(TAG, "probe: fetch failed ${url.take(70)}: ${e.javaClass.simpleName}")
+            android.util.Log.w(TAG, "probe: fetch failed ${urlHost(url)}: ${e.javaClass.simpleName}")
             return null
         } ?: return null
         val text = body.decodeToString()
         val hls = text.contains("#EXTM3U") || url.contains(".m3u8", true)
         val sec = if (hls) hlsDuration(text) else mp4Duration(body)
         if (sec != null) {
-            android.util.Log.i(TAG, "probe ${if (hls) "hls" else "mp4"}: ${sec}s  ${url.take(90)}")
+            android.util.Log.i(TAG, "probe ${if (hls) "hls" else "mp4"}: ${sec}s  ${urlHost(url)}")
             return Probe(sec.toLong(), if (hls) "hls" else "mp4")
         }
         // mp4: moov может быть в хвосте — пробуем последний кусок по Content-Length
@@ -67,12 +67,12 @@ object StubCheck {
             if (tail != null) {
                 val sec2 = mp4Duration(tail)
                 if (sec2 != null) {
-                    android.util.Log.i(TAG, "probe mp4 (tail): ${sec2}s  ${url.take(90)}")
+                    android.util.Log.i(TAG, "probe mp4 (tail): ${sec2}s  ${urlHost(url)}")
                     return Probe(sec2.toLong(), "mp4")
                 }
             }
         }
-        android.util.Log.w(TAG, "probe UNVERIFIED (не смогли определить длительность): ${url.take(90)}")
+        android.util.Log.w(TAG, "probe UNVERIFIED (не смогли определить длительность): ${urlHost(url)}")
         return null
     }
 

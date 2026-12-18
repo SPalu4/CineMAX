@@ -202,57 +202,31 @@ class MainActivity : Activity() {
         progress.visibility = View.VISIBLE
         Thread {
             // 1) Основной источник — Filmix. Ошибку НЕ маскируем: фиксируем и показываем в фолбэке.
-            // T8c: Filmix и Rezka грузятся ПАРАЛЛЕЛЬНО — карточки больше не ждут
-            // ~1 минуты прямых таймаутов Filmix (3+2+2 попытки × dial+sleep).
-            // Rezka ждём до 15 c и показываем сразу; Filmix добирается в фоне и,
-            // если успеет успешно, тихо заменяет источник на приоритетный.
-            val lock = Object()
-            var filmixItems: List<RezkaItem>? = null
-            var rezkaItems: List<RezkaItem>? = null
             var filmixErr: Throwable? = null
-            var rezkaErr: Throwable? = null
-            var rezkaDone = false
-            val tF = Thread {
-                try {
-                    val it = FilmixApi.fetchCategory(path)
-                    if (it.isNotEmpty()) filmixItems = it
-                    else filmixErr = IllegalStateException("пустой каталог")
-                } catch (e: Throwable) {
-                    filmixErr = e
-                    android.util.Log.w("RezkaTV", "Filmix category '$path' failed: ${e.javaClass.simpleName} (${e.message?.take(60)})")
-                }
+            var items: List<RezkaItem>? = null
+            var source = "Filmix"
+            try {
+                val it = FilmixApi.fetchCategory(path)
+                if (it.isNotEmpty()) items = it
+                else filmixErr = IllegalStateException("пустой каталог")
+            } catch (e: Throwable) {
+                filmixErr = e
+                android.util.Log.w("RezkaTV", "Filmix category '$path' failed: ${e.javaClass.simpleName} (${e.message?.take(60)})")
             }
-            val tR = Thread {
+            // 2) Явный резерв — Rezka-каталог (1 попытка, без циклов ретраев —Advice Астры).
+            var rezkaErr: Throwable? = null
+            if (items == null) {
                 try {
                     val it = RezkaApi.fetchCategory(rezkaPathFor(path))
                     if (it.isNotEmpty()) {
-                        rezkaItems = it
+                        items = it
+                        source = "Rezka"
                         android.util.Log.i("RezkaTV", " Rezka-fallback '$title' (${rezkaPathFor(path)}): ${it.size} items")
                     } else rezkaErr = IllegalStateException("пустой каталог")
                 } catch (e: Throwable) {
                     rezkaErr = e
                     android.util.Log.w("RezkaTV", "Rezka-fallback '$path' failed: ${e.javaClass.simpleName} (${e.message?.take(60)})")
                 }
-                synchronized(lock) { rezkaDone = true; lock.notifyAll() }
-            }
-            tF.start()
-            tR.start()
-            // Ждём Rezka (быстрый источник) максимум 15 секунд
-            synchronized(lock) {
-                val deadline = System.currentTimeMillis() + 15_000
-                while (!rezkaDone && System.currentTimeMillis() < deadline) lock.wait(500)
-            }
-            var items: List<RezkaItem>? = rezkaItems
-            var source = "Rezka"
-            if (items != null) {
-                runOnUiThread { renderList(title, items!!, source, filmixErr, rezkaErr, path) }
-                tF.join(30_000)
-                val fItems = filmixItems
-                if (fItems != null) { items = fItems; source = "Filmix" }
-            } else {
-                tF.join(45_000)
-                items = filmixItems
-                source = "Filmix"
             }
             val finalItems = items
             val src = source
@@ -282,23 +256,6 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
-    }
-
-    /** T8c: рендер списка карточек (используется и для мгновенного Rezka, и для финала). */
-    private fun renderList(title: String, finalItems: List<RezkaItem>, src: String, fErr: Throwable?, rErr: Throwable?, path: String) {
-        progress.visibility = View.GONE
-        contentCol.removeAllViews()
-        val suffix = if (src == "Rezka") " · Rezka" else ""
-        val row = buildRow(title, finalItems, count = "${finalItems.size}$suffix")
-        if (src == "Rezka" && fErr != null) {
-            row.addView(TextView(this).apply {
-                text = "Filmix недоступен (${fErr.javaClass.simpleName}) — показан резервный каталог Rezka"
-                setTextColor(Ui.MUTED); textSize = 11f
-                setPadding(Ui.dp(8), Ui.dp(2), 0, 0)
-            })
-        }
-        contentCol.addView(row)
-        contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
     }
 
     private fun emptyState(text: String): TextView {

@@ -30,7 +30,7 @@ func h2req(cc *cinemautls.ChromeConn, authority, path string) (int, string) {
     fr.WriteHeaders(http2.HeadersFrameParam{StreamID: 1, BlockFragment: hdr.Bytes(), EndStream: true, EndHeaders: true})
     var body bytes.Buffer
     status := 0
-    dec := hpack.NewDecoder(4096, nil)
+    var dec hpack.Decoder
     for {
         f, err := fr.ReadFrame()
         if err != nil { break }

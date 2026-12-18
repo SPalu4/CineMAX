@@ -240,9 +240,15 @@ class DetailActivity : Activity() {
                         val ep = currentEpisode
                         val season = ep?.season ?: 0
                         val episode = ep?.number ?: 0
+                        // T9 (Astra §1): tid'ы карточки — источник истины; выбранный перевод первым;
+                        // отвергнутые сервером пропускаем; число проб ограничено (max 4).
                         var tids = movie.translators.map { it.id }
                         if (tids.isEmpty() && movie.defaultTranslatorId > 0) tids = listOf(movie.defaultTranslatorId)
                         if (tids.isEmpty()) tids = RezkaApi.cachedTids(movie.id)
+                        val ordered = mutableListOf<Int>()
+                        if (currentTranslatorId > 0) ordered.add(currentTranslatorId)
+                        for (t in tids) if (t !in ordered && !RezkaApi.isBadTid(movie.id, t)) ordered.add(t)
+                        tids = ordered.take(4)
                         var found = emptyList<StreamQuality>()
                         var rawTotal = 0
                         for (t in tids) {
@@ -721,13 +727,32 @@ class DetailActivity : Activity() {
             Thread {
                 try {
                     val ep = currentEpisode
-                    val list = RezkaApi.fetchStreams(
-                        movie, currentTranslatorId,
-                        ep?.season ?: 0, ep?.number ?: 0
-                    )
-                    // T4.1 анти-заглушка: классификация (премиум-флаг + длительность + одинаковые URL).
-                    val filtered = StubCheck.filter(list, RezkaApi.lastAjaxPremium)
-                    streams = filtered.kept
+                    // T9 (Astra §1.5): сначала выбранный перевод, потом остальные; отвергнутые
+                    // сервером пропускаем; пробы ограничены (текущий + 3 других). Финал — понятный статус,
+                    // а не бесконечные повторы.
+                    val cand = mutableListOf<Int>()
+                    if (currentTranslatorId > 0) cand.add(currentTranslatorId)
+                    for (t in movie.translators.map { it.id }) if (t !in cand && !RezkaApi.isBadTid(movie.id, t)) cand.add(t)
+                    for (t in RezkaApi.cachedTids(movie.id)) if (t !in cand && !RezkaApi.isBadTid(movie.id, t)) cand.add(t)
+                    var list: List<StreamQuality> = emptyList()
+                    var filtered = StubCheck.FilterResult(emptyList(), 0, 0, StubCheck.StreamStatus.EMPTY_STREAM, false, "")
+                    for (t in cand.take(4)) {
+                        try {
+                            val l = RezkaApi.fetchStreams(movie, t, ep?.season ?: 0, ep?.number ?: 0)
+                            if (l.isEmpty()) continue
+                            // T4.1 анти-заглушка: классификация (премиум-флаг + длительность + одинаковые URL).
+                            val f = StubCheck.filter(l, RezkaApi.lastAjaxPremium)
+                            if (f.kept.isNotEmpty()) {
+                                list = l; filtered = f
+                                currentTranslatorId = t
+                                break
+                            }
+                            // из отказов держим самый информативный статус (не пустой)
+                            if (f.status != StubCheck.StreamStatus.EMPTY_STREAM && filtered.status == StubCheck.StreamStatus.EMPTY_STREAM) filtered = f
+                        } catch (e: Exception) {
+                            android.util.Log.w("RezkaTV", "play: tid=$t fetch failed: ${e.javaClass.simpleName}")
+                        }
+                    }
                     runOnUiThread {
                         playButton.isEnabled = true
                         when {

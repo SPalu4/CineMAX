@@ -130,3 +130,51 @@ OK(102ms) alpn=h2 + SETTINGS-only (new AAR has the method; reflection found it).
 Filmix marked unavailable on this network: filmixDead session-cache set after failed-all-attempts;
 no long retries. Next task T9: Detail/Player via rezka-ajax (allowed path), premium-wall recognition,
 player test on accessible stream, back-navigation to detail screen.
+
+## UPDATE #4 — T9 implemented per Astra's rezka-ajax plan (2026-12-18)
+
+### §1 tid selection (as advised)
+- Card translators remain source of truth; cached known tids only as fallback.
+- Selected (current) translator tried FIRST, then the rest; probe capped at 4 tids.
+- Server-rejected tids (ajax success=false) recorded in in-memory badTids and skipped by
+  later probes; network errors do NOT mark a tid (only explicit rejections).
+- Quality keys still come only from server `url` field (no constructed quality params).
+
+### §2 caching (as advised)
+- Stream responses: in-memory only, TTL 3 min, key id|tid|season|episode; NO persistence,
+  no cookies/URLs in prefs or long-term storage; logcat now logs host only (urlHost),
+  signed URLs no longer printed (StubCheck probe lines switched to urlHost).
+- Card metadata + translator ids keep their existing persistent tid_cache (metadata only).
+- Detail screen shows card metadata immediately, ajax refresh runs after render (already the case).
+
+### onPlayClick flow
+- cand = [current] + card translators + cached tids (skip badTids), first 4.
+- Each: fetchStreams (cache-hit fast path) -> StubCheck.filter -> keep first non-stubbed result;
+  all empty -> informative status (PREMIUM_REQUIRED / NETWORK_ERROR / wall / EMPTY_STREAM),
+  single Filmix fallback via onSourceToggle, no infinite retries.
+
+### Open question for Astra (for UPDATE #5 review)
+- TTL 3 min chosen as middle of your 1–3 min range; if you want, next stick test measures
+  link freshness (fetch twice with N-min gap, diff fields) — no signed URLs in the brief.
+
+## UPDATE #5 — Astra's TTL ruling applied (T9.1)
+
+### Changed in RezkaApi.kt
+1. STREAM_TTL_MS 180s -> 60s (memory-only) until measurements on a REAL stream exist;
+   stale cache (>1 min) => fresh ajax on "Watch".
+2. Premium stubs (premium_content=1) are NO LONGER cached at all — classification result is
+   kept separately (FilterResult in DetailActivity) and shown as status; cache is for
+   successful content only.
+3. Link-lifetime diagnostics added (no signed URLs in log): per key id|tid|season|ep we log
+   fetch time, translator, distinct URL HOSTS and change flag [first|same|CHANGED].
+
+### Measurement plan (per Astra, when a permitted real stream appears)
+- two ajax responses on same card, same session: time, status, translator, quality, URL host,
+  URL-changed flag;
+- re-check first link usability at 30s / 1m / 3m / 5m by diffing against a fresh request;
+- raise TTL only if links proven stable longer; lower if session-bound.
+
+### Not yet implemented (next task T10)
+- "on playback error: one fresh-link request, no retry loop" — needs PlayerActivity error hook
+  + cache invalidation callback from player to RezkaApi (currently player failures don't
+  invalidate the stream cache).

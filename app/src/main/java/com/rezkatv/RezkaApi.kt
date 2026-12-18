@@ -36,6 +36,27 @@ object RezkaApi {
     @Volatile
     var lastAjaxPremium: Boolean = false
 
+    // === T9 (Advice Астры 18.12): кэш стрим-ответов — ТОЛЬКО в памяти, без персиста.
+    // URL могут быть подписаны / привязаны к сессии / быстро истекать, поэтому:
+    // TTL 1 минута (Astra UPDATE #5, до замеров на реальном потоке), персист запрещён,
+    // при ошибке сети старая ссылка не считается гарантированной.
+    private data class CachedStreams(val at: Long, val list: List<StreamQuality>)
+    private val streamCache = HashMap<String, CachedStreams>()
+    // T9.1 (Astra UPDATE #5): пока нет замеров на РЕАЛЬНОМ потоке — короткий memory-only TTL 1 мин.
+    // Когда появится валидный стрим: замерить пригодность на 30с/1м/3м/5м и скорректировать.
+    private const val STREAM_TTL_MS = 60_000L
+    // Диагностика для замера жизни ссылок (Astra): подпись хостов на ключ, признак смены URL.
+    private val lastHostSignatures = HashMap<String, String>()
+
+    private fun urlHostOf(u: String): String =
+        try { java.net.URI(u).host ?: "?" } catch (_: Throwable) { u.takeWhile { it != '/' } }
+
+    // T9: tid'ы, которые сервер ЯВНО отверг (success=false). Только явные отказы;
+    // сетевые ошибки tid не помечают. In-memory, живут до конца сессии приложения.
+    private val badTids = HashMap<Long, MutableSet<Int>>()
+
+    fun isBadTid(postId: Long, tid: Int): Boolean = badTids[postId]?.contains(tid) == true
+
     private val cookies = HashMap<String, String>()
     private var sessionReady = false
 
@@ -582,6 +603,15 @@ object RezkaApi {
             android.util.Log.i("RezkaTV", "embedded: total=${info.embeddedStreams.size}, free=${free.size}, chosen=${chosen.size}")
             return chosen
         }
+        // T9: свежий кэш (TTL 1 мин, Astra UPDATE #5) — если старше, «Смотреть» берёт свежий ajax.
+        val ck = "${info.id}|$translatorId|$season|$episode"
+        streamCache[ck]?.let { cs ->
+            val age = System.currentTimeMillis() - cs.at
+            if (age < STREAM_TTL_MS && cs.list.isNotEmpty()) {
+                android.util.Log.i("RezkaTV", "streams cache HIT (age=${age/1000}s, TTL=60s): ${cs.list.size} качеств, tid=$translatorId")
+                return cs.list
+            }
+        }
         try { ensureSession() } catch (e: Throwable) {
             android.util.Log.e("RezkaTV", "ensureSession failed in fetchStreams", e)
             return emptyList()
@@ -614,13 +644,25 @@ object RezkaApi {
                 lastAjaxPremium = prem
                 android.util.Log.i("RezkaTV", "ajax: success=${obj.optBoolean("success")} prem=$prem msg=${aMsg.take(40)}")
                 if (!obj.optBoolean("success")) {
+                    // T9: явный отказ сервера на этот tid — помечаем, чтобы пробующие петли его пропустили.
+                    badTids.getOrPut(info.id) { mutableSetOf() }.add(translatorId)
+                    android.util.Log.w("RezkaTV", "ajax rejected tid=$translatorId for id=${info.id} (msg=${aMsg.take(40)})")
                     if (aMsg.contains("сессии") && !reLogged) { reLogged = true; sessionReady = false; try { ensureSession() } catch (_: Throwable) {} }
                     continue
                 }
                 val urlField = obj.optString("url", "")
                 val list = parseStreamField(urlField)
                 if (list.isNotEmpty()) {
-                    android.util.Log.i("RezkaTV", "streams OK via $mirror (strategy $strategy): " + list.joinToString { it.quality + if (it.isPro) "(PRO)" else "" })
+                    // T9.1 (Astra UPDATE #5): заглушки (prem=1) в кэш НЕ кладём — результат
+                    // классификации храним отдельно, статус показываем. Кэш только для успешного контента.
+                    if (!prem) streamCache[ck] = CachedStreams(System.currentTimeMillis(), list)
+                    else streamCache.remove(ck)
+                    // Замер для Астры: время, tid, хосты, признак смены URL (без подписанных ссылок).
+                    val hosts = list.map { urlHostOf(it.url) }.distinct().sorted().joinToString(",")
+                    val prev = lastHostSignatures[ck]
+                    lastHostSignatures[ck] = hosts
+                    val change = if (prev == null) "first" else if (prev == hosts) "same" else "CHANGED"
+                    android.util.Log.i("RezkaTV", "streams OK via $mirror (strategy $strategy) t=${System.currentTimeMillis()/1000} tid=$translatorId prem=$prem hosts=$hosts [$change]: " + list.joinToString { it.quality + if (it.isPro) "(PRO)" else "" })
                     return list
                 }
             } catch (e: Throwable) {
