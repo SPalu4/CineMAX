@@ -10,6 +10,7 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"strings"
 	"time"
@@ -375,6 +376,109 @@ ReadLoop:
 		}
 	}
 	return body.String()
+}
+
+// FetchH1 — диагностика h1-vs-h2 (Астра 18.12): сырой HTTP/1.1-запрос через тот же
+// ECH-туннель. Возвращает "OK <мс>|<заголовки+начало тела>" или "ERR ...".
+// Позволяет отличить: (а) CF отвечает h1-статусом → туннель жив, дело в h2-слое;
+// (б) немедленный EOF/close → край рвёт conn независимо от HTTP-версии.
+func FetchH1(addr, echB64, outerSNI, host, path string) string {
+	t0 := time.Now()
+	c, err := DialChromeECH(addr, echB64, outerSNI)
+	if err != nil {
+		return "ERR dial: " + err.Error()
+	}
+	defer c.Close()
+	_ = c.SetReadDeadline(t0.Add(15 * time.Second))
+	req := "GET " + path + " HTTP/1.1\r\n" +
+		"Host: " + host + "\r\n" +
+		"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36\r\n" +
+		"Accept: */*\r\nConnection: close\r\n\r\n"
+	if _, werr := c.Write([]byte(req)); werr != nil {
+		return fmt.Sprintf("ERR write(%dms): %v", time.Since(t0).Milliseconds(), werr)
+	}
+	buf := make([]byte, 4096)
+	n, rerr := c.Read(buf)
+	ms := time.Since(t0).Milliseconds()
+	if n <= 0 {
+		e := "EOF (peer closed)"
+		if rerr != nil {
+			e = rerr.Error()
+		}
+		return fmt.Sprintf("ERR read(%dms): %s", ms, e)
+	}
+	head := string(buf[:n])
+	if len(head) > 1200 {
+		head = head[:1200]
+	}
+	return fmt.Sprintf("OK(%dms)\n%s", ms, head)
+}
+
+// DialChromeECHProto — ECH-dial с настраиваемым ALPN ("h2,http/1.1" или только "http/1.1").
+// Нужно, чтобы проверить ответ CF-края честным HTTP/1.1 через тот же ECH-туннель.
+func DialChromeECHProto(addr string, ech []byte, outerSNI string, protos string) (*ChromeConn, error) {
+	pubName := outerSNI
+	if pubName == "" {
+		pubName = parseECHPublicName(ech)
+	}
+	if pubName == "" {
+		pubName = "cloudflare-ech.com"
+	}
+	pl := []string{"h2", "http/1.1"}
+	if protos != "" {
+		pl = strings.Split(protos, ",")
+	}
+	raw, err := net.DialTimeout("tcp", addr, 15*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	cfg := &utls.Config{ServerName: pubName, NextProtos: pl, InsecureSkipVerify: true}
+	c := &ChromeConn{conn: raw}
+	c.tls = utls.UClient(raw, cfg, utls.HelloChrome_Auto)
+	c.tls.Extensions = append(c.tls.Extensions, &utls.UtlsGREASEExtension{Value: 0xfe0d, Body: ech})
+	if err := c.tls.Handshake(); err != nil {
+		raw.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+// FetchH1Proto — диагностика (Астра 18.12): сырой HTTP/1.1 через ECH-туннель
+// с заданным ALPN. Возвращает "OK <мс>|alpn=...|<заголовки>", ошибки — "ERR ...".
+func FetchH1Proto(addr, echB64, outerSNI, host, path, protos string) string {
+	t0 := time.Now()
+	ech, err := base64.StdEncoding.DecodeString(echB64)
+	if err != nil {
+		return "ERR b64: " + err.Error()
+	}
+	c, err := DialChromeECHProto(addr, ech, outerSNI, protos)
+	if err != nil {
+		return "ERR dial: " + err.Error()
+	}
+	defer c.Close()
+	_ = c.SetReadDeadline(t0.Add(15 * time.Second))
+	alpn := c.tls.ConnectionState().NegotiatedProtocol
+	req := "GET " + path + " HTTP/1.1\r\nHost: " + host + "\r\n" +
+		"User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36\r\n" +
+		"Accept: */*\r\nConnection: close\r\n\r\n"
+	if _, werr := c.Write([]byte(req)); werr != nil {
+		return fmt.Sprintf("ERR write(%dms): %v", time.Since(t0).Milliseconds(), werr)
+	}
+	buf := make([]byte, 4096)
+	n, rerr := c.Read(buf)
+	ms := time.Since(t0).Milliseconds()
+	if n <= 0 {
+		e := "EOF (peer closed)"
+		if rerr != nil {
+			e = rerr.Error()
+		}
+		return fmt.Sprintf("ERR read(%dms) alpn=%s: %s", ms, alpn, e)
+	}
+	head := string(buf[:n])
+	if len(head) > 900 {
+		head = head[:900]
+	}
+	return fmt.Sprintf("OK(%dms) alpn=%s\n%s", ms, alpn, head)
 }
 
 // HostFromAddr выделяет host из "host:port".

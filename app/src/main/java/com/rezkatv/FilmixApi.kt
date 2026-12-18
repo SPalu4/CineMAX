@@ -64,6 +64,11 @@ object FilmixApi {
             .connectionSpecs(chromeSpecs)
             .socketFactory(uTlsFactory)
             .sslSocketFactory(UTlsSslSocketFactory(uTlsFactory), uTlsFactory)
+            // T8: OkHttp по умолчанию зовёт OkHostnameVerifier.verify(host, peerCertificates),
+            // а NoopSSLSession отдаёт null-массив сертификатов → NPE «Attempt to read from
+            // null array» сразу после успешного ECH dial. Go-обёртка и так InsecureSkipVerify —
+            // верификацию делает край CF (CF-фильтр смотрит только на ClientHello).
+            .hostnameVerifier { _, _ -> true }
             .build()
     }
 
@@ -272,7 +277,13 @@ object FilmixApi {
 
     private var catCookies = false
 
+    // T8c: после первой полной неудачи каталога не тратим минуту на повторные
+    // попытки (DoH+ECH+sleep × N) — домашняя страница сразу идёт через Rezka.
+    @Volatile var filmixDead = false
+        private set
+
     private fun fetchPage(path: String): String {
+        if (filmixDead) return ""
         val url = if (path.startsWith("http")) path else "$BASE/$path"
         var lastErr = ""
 
@@ -320,30 +331,35 @@ object FilmixApi {
                     }
             } catch (e: Throwable) {
                 lastErr = e.javaClass.simpleName + ": " + e.message?.take(60)
-                android.util.Log.w("FilmixApi", "category direct /$path try$attempt: $lastErr")
+                // T8: полный стек NPE после ECH dial — диагностика моста чтения uTLS
+                android.util.Log.w("FilmixApi", "category direct /$path try$attempt: $lastErr", e)
             }
             Thread.sleep(600)
         }
 
-        // --- 3. Фолбэк: filmix.my ---
-        val myUrl = if (path.startsWith("http")) path.replace("filmix.gg", "filmix.my") else "https://filmix.my/$path"
-        for (attempt in 1..2) {
-            try {
-                http.newCall(reqBuilder(myUrl, extra = mapOf("X-Requested-With" to "XMLHttpRequest")).get().build())
-                    .execute().use { resp ->
-                        collectCookies(resp)
-                        val body = resp.body?.string() ?: ""
-                        if (body.contains("shortstory")) return body
-                        lastErr = "code=${resp.code} len=${body.length}"
-                    }
-            } catch (e: Throwable) {
-                lastErr = e.javaClass.simpleName + ": " + e.message?.take(60)
-                android.util.Log.w("FilmixApi", "category filmix.my /$path try$attempt: $lastErr")
+        // --- 3. Фолбэки: filmix.biz (SNI=его же ECH-конфиг — гипотеза T8 про
+        // authority-несоответствие) и filmix.my ---
+        for (mirror in listOf("filmix.biz", "filmix.my")) {
+            val myUrl = if (path.startsWith("http")) path.replace("filmix.gg", mirror) else "https://$mirror/$path"
+            for (attempt in 1..2) {
+                try {
+                    http.newCall(reqBuilder(myUrl, extra = mapOf("X-Requested-With" to "XMLHttpRequest")).get().build())
+                        .execute().use { resp ->
+                            collectCookies(resp)
+                            val body = resp.body?.string() ?: ""
+                            if (body.contains("shortstory")) return body
+                            lastErr = "[$mirror] code=${resp.code} len=${body.length}"
+                        }
+                } catch (e: Throwable) {
+                    lastErr = "[$mirror] " + e.javaClass.simpleName + ": " + e.message?.take(60)
+                    android.util.Log.w("FilmixApi", "category $mirror /$path try$attempt: $lastErr")
+                }
+                Thread.sleep(600)
             }
-            Thread.sleep(600)
         }
 
         android.util.Log.w("FilmixApi", "category /$path failed all attempts: $lastErr")
+        filmixDead = true
         return ""
     }
 
