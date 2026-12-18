@@ -92,24 +92,36 @@ object MirrorsApi {
      * data может прийти объектом (точное совпадение) или массивом (несколько кандидатов).
      */
     fun allohaSearch(title: String): AllohaFound? {
-        val url = "https://api.alloha.tv/?token=" + ALLOHA_TOKEN +
-            "&name=" + URLEncoder.encode(title, "UTF-8")
-        val body = readBody(conn(url))
-        android.util.Log.i("MirrorsApi", "allohaSearch('$title'): ${body.take(3000)}")
-        val o = JSONObject(body)
-        if (o.optString("status") != "success") return null
-        var data = o.opt("data")
-        if (data is org.json.JSONArray) {
-            if (data.length() == 0) return null
-            // при нескольких кандидатах предпочитаем точное совпадение названия
-            var pick = data.optJSONObject(0)
-            for (i in 0 until data.length()) {
-                val e = data.optJSONObject(i)
-                if (e?.optString("name")?.equals(title, ignoreCase = true) == true) { pick = e; break }
-            }
-            data = pick
+        // T12e: цепочка вариантов запроса — точный → без пунктуации (двоеточия/кавычки/дефисы)
+        val queries = buildList {
+            add(title)
+            val cleaned = title.replace(Regex("[\u00ab\u00bb\"'\u2018\u2019\u201c\u201d:,.!\u2014\u2013\\-]+"), " ")
+                .replace(Regex("\\s+"), " ").trim()
+            if (cleaned.isNotBlank() && cleaned != title) add(cleaned)
         }
-        val d = data as? JSONObject ?: return null
+        var d: JSONObject? = null
+        for (q in queries) {
+            val url = "https://api.alloha.tv/?token=" + ALLOHA_TOKEN +
+                "&name=" + URLEncoder.encode(q, "UTF-8")
+            val body = readBody(conn(url))
+            android.util.Log.i("MirrorsApi", "allohaSearch('$q'): ${body.take(2000)}")
+            val o = JSONObject(body)
+            if (o.optString("status") != "success") continue
+            var data = o.opt("data")
+            if (data is org.json.JSONArray) {
+                if (data.length() == 0) continue
+                // при нескольких кандидатах предпочитаем точное совпадение названия
+                var pick = data.optJSONObject(0)
+                for (i in 0 until data.length()) {
+                    val e = data.optJSONObject(i)
+                    if (e?.optString("name")?.equals(q, ignoreCase = true) == true) { pick = e; break }
+                }
+                data = pick
+            }
+            d = data as? JSONObject
+            if (d != null) break
+        }
+        d ?: return null
         val names = mutableListOf<String>()
         d.optJSONObject("translation_iframe")?.let { ti ->
             for (k in ti.keys().asSequence()) {
@@ -155,6 +167,23 @@ object MirrorsApi {
     }
 
     /** Публичный fetch для диагностики: HTML iframe-страницы. */
+    /** T12d: GET с Chrome-TLS-отпечатком (uTLS) — проверка JA3-гипотезы для сегментов. */
+    fun probeUtls(url: String, ua: String): String {
+        return try {
+            val c = URL(url).openConnection() as javax.net.ssl.HttpsURLConnection
+            val f = UTlsSocketFactory()
+            c.sslSocketFactory = UTlsSslSocketFactory(f)
+            c.hostnameVerifier = javax.net.ssl.HostnameVerifier { _, _ -> true }
+            c.setRequestProperty("User-Agent", ua)
+            c.setConnectTimeout(8000); c.readTimeout = 8000
+            val code = c.responseCode
+            val head = try { c.inputStream.use { it.readNBytes(16) } } catch (e: Throwable) { ByteArray(0) }
+            "http=$code type=${c.contentType} head=${head.joinToString("") { "%02x".format(it) }}"
+        } catch (e: Throwable) {
+            "err ${e.javaClass.simpleName}: ${e.message?.take(100)}"
+        }
+    }
+
     fun fetchHtml(iframeUrl: String, referer: String? = null): String {
         val c = conn(iframeUrl)
         if (referer != null) c.setRequestProperty("Referer", referer)
@@ -326,7 +355,14 @@ object MirrorsApi {
 
     data class CollapsStreams(
         val title: String, val hls: String?, val dash: String?,
-        val audioNames: List<String>, val cc: List<Pair<String, String>>
+        val audioNames: List<String>, val cc: List<Pair<String, String>>,
+        // T12f: сериал — playlist.seasons[].episodes[] (один embed = весь сериал)
+        val episodes: List<DatavexEpisode> = emptyList(),
+        val currentSeason: Int? = null, val currentEpisode: String? = null
+    )
+
+    data class DatavexEpisode(
+        val season: Int, val episode: String, val hls: String?, val audioNames: List<String>
     )
 
     private fun jsonStr(o: JSONObject, k: String): String? =
@@ -384,17 +420,42 @@ object MirrorsApi {
 
     /** datavex embed → потоки (makePlayer source{hls,dash,audio,cc}; blocked => null). */
     fun datavexParse(html: String): CollapsStreams? {
-        if (html.contains("blocked: true")) {
+        if (html.contains("blocked: true") || html.contains("\"blocked\":true")) {
             android.util.Log.w("MirrorsApi", "datavex: blocked=true")
             return null
         }
         val title = Regex("<title>([^<]+)</title>").find(html)?.groupValues?.get(1)?.trim()
-        val hls = Regex("hls:\\s*\"([^\"]+)\"").find(html)?.groupValues?.get(1)
-        val dash = Regex("dasha?:\\s*\"([^\"]+)\"").find(html)?.groupValues?.get(1)
-        val audioNames = Regex("audio:\\s*\\{[^}]*\"names\":\\[([^\\]]+)\\]").find(html)
-            ?.groupValues?.get(1)?.split("\"")?.filter { it.isNotBlank() } ?: emptyList()
         val cc = Regex("\\{\"url\":\"([^\"]+)\",\"name\":\"([^\"]+)\"\\}").findAll(html)
             .map { it.groupValues[1] to it.groupValues[2] }.toList()
+        // T12f: сериал — один embed содержит playlist.seasons[].episodes[] со своим hls/dash/audio на серию
+        if (html.contains("\"episodes\":[") || Regex("seasons\\s*:\\s*\\[").containsMatchIn(html)) {
+            val seasonRx = Regex("\\{\"season\":(\\d+),\"blocked\":(?:true|false),\"episodes\":\\[")
+            val epRx = Regex("\\{\"episode\":\"(\\d+)\",\"id\":(\\d+),\"videoKey\":(\\d+),\"dash\":\"([^\"]*)\",\"dasha\":\"([^\"]*)\",\"hls\":\"([^\"]*)\",\"audio\":\\{\"names\":\\[([^\\]]*)\\]")
+            val episodes = mutableListOf<DatavexEpisode>()
+            val sm = seasonRx.findAll(html).toList()
+            for ((si, s) in sm.withIndex()) {
+                val start = s.range.last
+                val end = if (si + 1 < sm.size) sm[si + 1].range.first else html.length
+                val seasonNum = s.groupValues[1].toInt()
+                for (e in epRx.findAll(html.substring(start, end))) {
+                    val names = e.groupValues[7].split("\"").filter { it.isNotBlank() }
+                    episodes.add(DatavexEpisode(seasonNum, e.groupValues[1], e.groupValues[6], names))
+                }
+            }
+            if (episodes.isNotEmpty()) {
+                val cur = Regex("current\\s*:\\s*\\{\\s*season\\s*:\\s*(\\d+)\\s*,\\s*episode\\s*:\\s*\"?(\\d+)").find(html)
+                val cs = cur?.groupValues?.get(1)?.toInt()
+                val ce = cur?.groupValues?.get(2)
+                val pick = episodes.firstOrNull { it.season == cs && it.episode == ce } ?: episodes.first()
+                android.util.Log.i("MirrorsApi", "datavex series: title=$title seasons=${sm.size} episodes=${episodes.size} current=S$cs-E$ce -> S${pick.season}-E${pick.episode} audio=${pick.audioNames.size}")
+                return CollapsStreams(title ?: "", pick.hls, null, pick.audioNames, cc, episodes, cs, ce)
+            }
+        }
+        // фильм: hls/dash/audio в JS-объекте makePlayer (ключи без кавычек) — терпим оба варианта
+        val hls = Regex("[\"']?hls[\"']?\\s*:\\s*[\"']([^\"']+)").find(html)?.groupValues?.get(1)
+        val dash = Regex("[\"']?dasha?[\"']?\\s*:\\s*[\"']([^\"']+)").find(html)?.groupValues?.get(1)
+        val audioNames = Regex("[\"']?audio[\"']?\\s*:\\s*\\{[^}]*\"names\":\\[([^\\]]+)\\]").find(html)
+            ?.groupValues?.get(1)?.split("\"")?.filter { it.isNotBlank() } ?: emptyList()
         if (hls == null) {
             android.util.Log.w("MirrorsApi", "datavex: hls not found, len=${html.length}")
             return null

@@ -56,9 +56,11 @@ class UTlsSocketFactory : SocketFactory(), X509TrustManager {
     override fun createSocket(host: InetAddress, port: Int, localHost: InetAddress, localPort: Int): Socket =
         createSocket(host.hostName, port)
 
-    /** OkHttp «заворачивает» TLS-слой поверх сырого сокета: он уже TLS — просто оборачиваем. */
+    /** OkHttp «заворачивает» TLS-слой поверх сырого сокета: он уже TLS — просто оборачиваем.
+     *  HttpsURLConnection передаёт обычный сокет — в этом случае диалим новый UTlsSocket. */
     fun wrapSsl(socket: Socket?, host: String?, port: Int): Socket {
-        val raw = socket as? UTlsSocket ?: throw IllegalArgumentException("ожидался UTlsSocket")
+        val raw: UTlsSocket = socket as? UTlsSocket
+            ?: UTlsSocketFactory().createSocket(host ?: "", port) as UTlsSocket
         return UTlsSslSocket(raw, host ?: "", port)
     }
 

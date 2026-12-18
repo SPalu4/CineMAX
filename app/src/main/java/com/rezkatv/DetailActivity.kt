@@ -43,6 +43,8 @@ class DetailActivity : Activity() {
     private var mPlayers: List<MirrorsApi.MirrorPlayer> = emptyList()
     private var mAlloha: MirrorsApi.AllohaIframe? = null
     private var mCollaps: MirrorsApi.CollapsStreams? = null
+    /** T12c: возраст ссылки Collaps — datavex-токены fckz2 короткоживущие (410 Gone). */
+    @Volatile private var mCollapsAt = 0L
     private var mTransId: Int? = null
     private var mStreams: List<StreamQuality> = emptyList()
 
@@ -236,7 +238,11 @@ class DetailActivity : Activity() {
                 return@Thread
             }
             try {
-                val movie = RezkaApi.fetchMovie(url)
+                val movieRaw = RezkaApi.fetchMovie(url)
+                // T12c: заголовок карточки каталога (fTitle) точнее обратной
+                // транслитерации walled-slug: «Человек Паук Новый Ден» (den→Ден,
+                // без пунктуации) ломает точные совпадения Alloha/Collaps.
+                val movie = if (fTitle.isNotBlank()) movieRaw.copy(title = fTitle) else movieRaw
                 info = movie
                 currentTranslatorId = movie.defaultTranslatorId
                 currentEpisode = movie.episodes.firstOrNull()
@@ -796,6 +802,7 @@ class DetailActivity : Activity() {
                         collapsStatus = st
                         if (st == SourceStatus.AVAILABLE) {
                             mCollaps = MirrorsApi.datavexParse(html)
+            mCollapsAt = if (mCollaps != null) System.currentTimeMillis() else 0L
                             collName = best.name
                             if (mCollaps == null) collapsStatus = SourceStatus.UNSUPPORTED
                         }
@@ -988,6 +995,43 @@ class DetailActivity : Activity() {
         }.start()
     }
 
+    /** T12c: повторный запрос цепочки Collaps -> свежий master.m3u8 (короткий TTL токена). */
+    private fun refreshCollapsLinks(): Boolean {
+        val title = info?.title ?: return false
+        try {
+            var items = MirrorsApi.collapsItems(name = title)
+            if (items.isEmpty()) {
+                val lat = MirrorsApi.translitRuToLat(title)
+                if (lat.isNotBlank() && lat != title) items = MirrorsApi.collapsItems(name = lat)
+            }
+            if (items.isEmpty()) { android.util.Log.w("MirrorsApi", "collaps refresh: items empty"); return false }
+            val best = MirrorsApi.bestCollapsMatch(items, title, null) ?: return false
+            val embedUrl = best.iframeUrl ?: return false
+            val (st, html) = MirrorsApi.checkAllohaIframe(embedUrl, listOf("makePlayer", "master.m3u8"))
+            if (html == null) { android.util.Log.w("MirrorsApi", "collaps refresh: embed html null, st=$st"); return false }
+            val cs = MirrorsApi.datavexParse(html) ?: return false
+            mCollaps = cs
+            mCollapsAt = System.currentTimeMillis()
+            android.util.Log.i("MirrorsApi", "collaps refresh: свежая ссылка, audio=${cs.audioNames.size}")
+            return true
+        } catch (e: Exception) {
+            android.util.Log.w("MirrorsApi", "collaps refresh failed: ${e.javaClass.simpleName}: ${e.message?.take(100)}")
+            return false
+        }
+    }
+
+    private fun startCollapsPlayer(movie: MovieInfo) {
+        val col = mCollaps ?: return
+        val hls = col.hls ?: return
+        val payload = StreamQuality("HLS (${col.audioNames.size} озвучек)", hls).let { "${it.quality}|${it.url}" }
+        startActivity(Intent(this, PlayerActivity::class.java).apply {
+            putExtra("streams", payload)
+            putExtra("title", "${movie.title} [Collaps]")
+            putExtra("movieKey", progressKey(movie))
+            putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+        })
+    }
+
     private fun onPlayClick() {
         val movie = info ?: return
         if (useMirrors) {
@@ -995,14 +1039,21 @@ class DetailActivity : Activity() {
             if (iframe == null) {
                 val col = mCollaps
                 if (col == null || col.hls == null) { statusView.text = "Зеркала не загружены — переключитесь на источник «Зеркала» и подождите"; return }
-                // Collaps: master.m3u8 — ExoPlayer нативно держит мульти-озвучку (EXT-X-MEDIA)
-                val payload = StreamQuality("HLS (${col.audioNames.size} озвучек)", col.hls).let { "${it.quality}|${it.url}" }
-                startActivity(Intent(this, PlayerActivity::class.java).apply {
-                    putExtra("streams", payload)
-                    putExtra("title", "${movie.title} [Collaps]")
-                    putExtra("movieKey", progressKey(movie))
-                    putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
-                })
+                // T12c: свежая ссылка перед плеем — fckz2-токены datavex живут секунды,
+                // кэш older 25s => 410 Gone от CDN. Переспрашиваем embed синхронно-фоново.
+                if (System.currentTimeMillis() - mCollapsAt > 25_000) {
+                    statusView.text = "Зеркала: обновление ссылки..."
+                    playButton.isEnabled = false
+                    Thread {
+                        val ok = refreshCollapsLinks()
+                        runOnUiThread {
+                            playButton.isEnabled = true
+                            if (ok) startCollapsPlayer(movie) else statusView.text = "Зеркала: не удалось обновить ссылку — попробуйте ещё раз"
+                        }
+                    }.start()
+                    return
+                }
+                startCollapsPlayer(movie)
                 return
             }
             if (mStreams.isEmpty()) {
