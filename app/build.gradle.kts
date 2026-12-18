@@ -17,8 +17,8 @@ android {
         applicationId = "com.rezkatv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 111
-        versionName = "1.0-build111"
+        versionCode = 112
+        versionName = "1.0-build112"
     }
 
     compileOptions {

@@ -525,10 +525,10 @@ class MainActivity : Activity() {
 
 /**
  * Элемент сайдбара «Библиотека» — по референсу MAXimaTOR-TV-v3 (скрин пользователя 18.12):
- *  · активная категория — пилюля + ЛАЙМОВЫЙ «кистевой мазок», огибающий левый контур
- *    кнопки (хвостики по верх/низ кромке + скругления углов + боковая): ширина по длине
- *    дуги sin^0.85-профилем, концы плавно сходятся в «иголку» (~пиксель), середина
- *    ~3.5dp; вся фигура внутри вью — никаких прямых срезов клипом;
+ *  · активная категория — пилюля (отогнута на 3dp вправо) + ЛАЙМОВЫЙ «кистевой мазок»,
+ *    садящийся НА ЕЁ ВНЕШНИЙ контур (хвостики по верх/низ кромке + дуги радиуса пилюли
+ *    + боковая по левому краю): ширина sin^0.85-профилем по длине дуги, концы — «иголка»,
+ *    середина ~2.5dp; вся фигура внутри вью — никаких прямых срезов клипом;
  *  · категория под курсором D-pad (не активная) — пилюля + белый жирный текст,
  *    БЕЗ полоски и БЕЗ кольца (ровно как в референсе: при перемещении полоски не видно);
  *  · системный дефолтный хайлайт фокуса отключён (рисовали бы свой).
@@ -554,7 +554,9 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
         if (isActive || isFocused) {
             paint.style = android.graphics.Paint.Style.FILL
             paint.color = 0x1AFFFFFF
-            r.set(0f, 0f, w, h)
+            // пилюля отодвинута на 3dp вправо: слева от её контура есть тёмная полоса —
+            // лайм-мазок активной сидит НА внешнем контуре, а не внутри тонировки
+            r.set(Ui.dp(3).toFloat(), 0f, w, h)
             canvas.drawRoundRect(r, rad, rad, paint)
         }
         if (isActive) {
@@ -565,9 +567,9 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             paint.style = android.graphics.Paint.Style.FILL
             paint.color = Ui.ACCENT
             val pr = Ui.dp(12).toFloat()       // радиус скругления пилюли
-            val ins = Ui.dp(2).toFloat()       // середина в 2dp от кромки: внешний край полоски касается границы
-            val tail = Ui.dp(8).toFloat()      // длина хвостиков по кромке (чуть длиннее)
-            val tipY = Ui.dp(3) / 4f           // 0.75dp: кончик хвостика касается линии кромки пилюли
+            val L = Ui.dp(3).toFloat()         // левый край пилюли (сдвинут на 3dp): мазок садится НА этот контур
+            val tail = Ui.dp(8).toFloat()      // длина хвостиков по кромке
+            val tipY = Ui.dp(1).toFloat()      // хвостики на 1dp от кромки: кончики у линии кнопки
             val pts = ArrayList<FloatArray>()
             fun add(x: Float, y: Float) {
                 val last = pts.lastOrNull()
@@ -584,12 +586,12 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             fun seg(x0: Float, y0: Float, x1: Float, y1: Float, n: Int) {
                 for (i in 1..n) add(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
             }
-            add(pr + tail, tipY)                   // кончик хвостика сверху: у самой кромке, сходится в точку
-            seg(pr + tail, tipY, pr, ins, 4)       // лёгкий наклон к кромке
-            arc(pr, pr, pr - ins, 270f, 180f, 14)  // скругление верхнего левого угла
-            seg(ins, pr, ins, h - pr, 8)           // боковая вниз
-            arc(pr, h - pr, pr - ins, 180f, 90f, 14) // скругление нижнего левого угла
-            seg(pr, h - ins, pr + tail, h - tipY, 4) // хвостик снизу (кончик у нижней кромки)
+            add(L + pr + tail, tipY)                  // кончик хвостика сверху (сходится в точку)
+            seg(L + pr + tail, tipY, L + pr, tipY, 4) // хвостик вдоль верхней кромки
+            arc(L + pr, pr, pr, 270f, 180f, 14)       // дуга РАДИУСА пилюли — мазок на её контуре
+            seg(L, pr, L, h - pr, 8)                  // боковая: x = левый край пилюли
+            arc(L + pr, h - pr, pr, 180f, 90f, 14)    // дуга нижнего скругления
+            seg(L + pr, h - tipY, L + pr + tail, h - tipY, 4) // хвостик снизу
             val n = pts.size
             // длина дуги → t∈[0,1]; ширина sin^0.85: толстая середина, иголки на концах
             val sArr = FloatArray(n)
@@ -598,8 +600,8 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
                     (pts[i][0] - pts[i - 1][0]).toDouble(), (pts[i][1] - pts[i - 1][1]).toDouble()
                 ).toFloat()
             }
-            val L = sArr[n - 1].coerceAtLeast(1f)
-            val wMax = Ui.dp(3) + Ui.dp(1) / 2f  // 3.5dp в самой толстой точке
+            val Ltot = sArr[n - 1].coerceAtLeast(1f)
+            val wMax = Ui.dp(5) / 2f             // 2.5dp в самой толстой точке (тоньше, было 3.5)
             val nx = FloatArray(n); val ny = FloatArray(n); val hw = FloatArray(n)
             for (i in 0 until n) {
                 val j = if (i == 0) 0 else i - 1
@@ -609,7 +611,7 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
                 val len = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(0.001f)
                 dx /= len; dy /= len
                 nx[i] = -dy; ny[i] = dx // нормаль наружу (путь идёт сверху вниз по левому краю)
-                val t = sArr[i] / L
+                val t = sArr[i] / Ltot
                 val prof = Math.pow(Math.sin(Math.PI * t), 0.85)
                 hw[i] = (wMax * prof.toFloat()) / 2f
             }
