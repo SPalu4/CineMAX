@@ -67,6 +67,8 @@ class DetailActivity : Activity() {
     private var explicitEpisode: Pair<Int, String>? = null   // серия, явно выбранная в панели (приоритет №1)
     private var panelWasOpen = false                          // восстановление после плеера
     private var panelSeason: Int? = null                      // запомненный сезон при восстановлении
+    private var panelEpBox: LinearLayout? = null              // колонка серий панели (для возврата фокуса)
+    private var pendingPanelFocus: String? = null             // серия для фокуса при открытии/восстановлении
     private var episodePanel: View? = null
 
     // Постер из intent-extra карточки каталога (wall-страница rezka og:image не отдаёт)
@@ -370,6 +372,27 @@ class DetailActivity : Activity() {
             android.util.Log.i("RezkaTV", "resume: восстановление панели сезонов/серий")
             showEpisodePanel()
         }
+        // метка «Продолжить» устаревала после смены указателя/плеера (полевой баг T13.3)
+        info?.let { updatePlayLabel(it) }
+    }
+
+    // T13.3: при потере/возврате фокуса окна (плеер поверх) панель должна вернуть фокус себе
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) episodePanel?.post { reapplyPanelFocus() }
+    }
+
+    // T13.3: BACK при открытой панели закрывает только панель, а не всю activity
+    // (полевой баг: фокус вне панели -> BACK уводил на launcher)
+    override fun onBackPressed() {
+        if (episodePanel != null) { closeEpisodePanel(); return }
+        super.onBackPressed()
+    }
+
+    private fun reapplyPanelFocus() {
+        val box = panelEpBox ?: return
+        val target = pendingPanelFocus?.let { f -> (0 until box.childCount).firstOrNull { box.getChildAt(it).tag == f } }
+        (target?.let { box.getChildAt(it) } ?: box.getChildAt(0))?.requestFocus()
     }
 
     private fun makeHLine(label: String): LinearLayout {
@@ -531,6 +554,10 @@ class DetailActivity : Activity() {
         // T13.3 (Astra §2): кнопка панели серий — только сериал на источнике Зеркала с эпизодами;
         // для фильмов блок скрыт
         seasonsBtn.visibility = if (movie.isSeries && useMirrors && (mCollaps?.episodes?.size ?: 0) > 0) View.VISIBLE else View.GONE
+
+        // T13.3: render() перестраивает чипы под панелью и мог сбрасывать фокус —
+        // если панель открыта, возвращаем фокус на её серию (полевой баг: фокус уходил на карточку)
+        episodePanel?.post { reapplyPanelFocus() }
 
         progress.visibility = View.GONE
         updatePlayLabel(movie)
@@ -1135,10 +1162,20 @@ class DetailActivity : Activity() {
                         panelWasOpen = true
                         onPlayClick()
                     }
+                    // T13.3 (полевой прогон): focusSearch-ловушка на ScrollView НЕ вызывалась в цепочке
+                    // поиска -> UP/DOWN перепрыгивали между колонками и фокус убегал на карточку.
+                    // Детерминированный перенос по индексам колонки (Astra §2: край stay в колонке).
                     setOnKeyListener { _, keyCode, event ->
-                        if (event.action == android.view.KeyEvent.ACTION_DOWN && keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
-                            seasonButtons.getOrNull(seasons.indexOf(selSeason))?.requestFocus(); true
-                        } else false
+                        if (event.action != android.view.KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+                        val i = epsBox.indexOfChild(this)
+                        when (keyCode) {
+                            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> seasonButtons.getOrNull(seasons.indexOf(selSeason))?.requestFocus()
+                            android.view.KeyEvent.KEYCODE_DPAD_UP -> if (i > 0) epsBox.getChildAt(i - 1)?.requestFocus()
+                            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (i < epsBox.childCount - 1) epsBox.getChildAt(i + 1)?.requestFocus()
+                            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> {} // stay в колонке серий
+                            else -> return@setOnKeyListener false
+                        }
+                        true
                     }
                 }
                 epsBox.addView(b)
@@ -1159,10 +1196,18 @@ class DetailActivity : Activity() {
                     setOnClickListener {
                         if (selSeason != s) { selSeason = s; panelSeason = s; buildEpisodes() }
                     }
+                    // T13.3: детерминированный перенос фокуса по колонке сезонов (см. выше)
                     setOnKeyListener { _, keyCode, event ->
-                        if (event.action == android.view.KeyEvent.ACTION_DOWN && keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
-                            epsBox.getChildAt(0)?.requestFocus(); true
-                        } else false
+                        if (event.action != android.view.KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+                        val i = seasonsBox.indexOfChild(this)
+                        when (keyCode) {
+                            android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> epsBox.getChildAt(0)?.requestFocus()
+                            android.view.KeyEvent.KEYCODE_DPAD_UP -> if (i > 0) seasonsBox.getChildAt(i - 1)?.requestFocus()
+                            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> if (i < seasonsBox.childCount - 1) seasonsBox.getChildAt(i + 1)?.requestFocus()
+                            android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {} // stay в колонке сезонов
+                            else -> return@setOnKeyListener false
+                        }
+                        true
                     }
                 }
                 seasonButtons.add(b)
@@ -1194,18 +1239,19 @@ class DetailActivity : Activity() {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && keyCode == android.view.KeyEvent.KEYCODE_BACK) { closeEpisodePanel(); true } else false
         }
         episodePanel = panel
+        panelEpBox = epsBox
         addContentView(panel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // фокус: серия, выбранная/последняя просмотренная (Astra §2: восстановление фокуса)
         val focusTarget = explicitEpisode?.second ?: lastEpisode("collaps", movie)?.second
-        panel.post {
-            val idx = focusTarget?.let { f -> (0 until epsBox.childCount).firstOrNull { epsBox.getChildAt(it).tag == f } }
-            (idx?.let { epsBox.getChildAt(it) } ?: epsBox.getChildAt(0))?.requestFocus()
-        }
+        pendingPanelFocus = focusTarget
+        panel.post { reapplyPanelFocus() }
     }
 
     private fun closeEpisodePanel() {
         episodePanel?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
         episodePanel = null
+        panelEpBox = null
+        pendingPanelFocus = null
         panelWasOpen = false
     }
 
