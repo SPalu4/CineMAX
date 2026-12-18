@@ -62,6 +62,13 @@ class DetailActivity : Activity() {
     private lateinit var eyebrowView: TextView
     private lateinit var posterView: ImageView
 
+    // T13.3 (Astra §2): UI выбора серий — панель «Сезоны и серии»
+    private lateinit var seasonsBtn: Button
+    private var explicitEpisode: Pair<Int, String>? = null   // серия, явно выбранная в панели (приоритет №1)
+    private var panelWasOpen = false                          // восстановление после плеера
+    private var panelSeason: Int? = null                      // запомненный сезон при восстановлении
+    private var episodePanel: View? = null
+
     // Постер из intent-extra карточки каталога (wall-страница rezka og:image не отдаёт)
     private var extraPoster: String = ""
 
@@ -173,6 +180,19 @@ class DetailActivity : Activity() {
             setOnClickListener { onPlayClick() }
         }
         actions.addView(playButton)
+        seasonsBtn = Button(this).apply {
+            text = "☰ Сезоны и серии"
+            textSize = 12f
+            isAllCaps = false
+            isFocusable = true
+            background = Ui.pillBg(12)
+            setTextColor(Ui.pillText())
+            setPadding(Ui.dp(14), Ui.dp(10), Ui.dp(14), Ui.dp(10))
+            layoutParams = LinearLayout.LayoutParams(Ui.dp(190), Ui.dp(44)).also { it.marginStart = Ui.dp(10) }
+            visibility = View.GONE
+            setOnClickListener { showEpisodePanel() }
+        }
+        actions.addView(seasonsBtn)
         val backBtn = Button(this).apply {
             text = "← Назад"
             textSize = 12f
@@ -344,6 +364,12 @@ class DetailActivity : Activity() {
                 statusView.text = "Ошибка воспроизведения: потоки сброшены. Нажмите «Смотреть» — будет один свежий запрос."
             }
         }
+        // T13.3 (Astra §2): после плеера — восстановить панель «Сезоны и серии»
+        // (тот же сезон + фокус на выбранной/последней серии)
+        if (panelWasOpen && episodePanel == null) {
+            android.util.Log.i("RezkaTV", "resume: восстановление панели сезонов/серий")
+            showEpisodePanel()
+        }
     }
 
     private fun makeHLine(label: String): LinearLayout {
@@ -502,6 +528,9 @@ class DetailActivity : Activity() {
         } else {
             episodesLayout.visibility = View.GONE
         }
+        // T13.3 (Astra §2): кнопка панели серий — только сериал на источнике Зеркала с эпизодами;
+        // для фильмов блок скрыт
+        seasonsBtn.visibility = if (movie.isSeries && useMirrors && (mCollaps?.episodes?.size ?: 0) > 0) View.VISIBLE else View.GONE
 
         progress.visibility = View.GONE
         updatePlayLabel(movie)
@@ -1021,13 +1050,180 @@ class DetailActivity : Activity() {
         }
     }
 
+    // ============ T13.3 (Astra §2): панель «Сезоны и серии» ============
+    // Слева сезоны, справа серии выбранного сезона. D-pad влево/вправо — колонки,
+    // вверх/вниз — внутри колонки (крайние позиции не выбрасывают фокус за панель),
+    // запуск только по OK. После плеера — восстановление сезона/фокуса (onResume).
+    private fun showEpisodePanel() {
+        val movie = info ?: return
+        val col = mCollaps ?: return
+        val eps = col.episodes
+        if (eps.isEmpty()) return
+        val seasons = eps.map { it.season }.distinct().sorted()
+        var selSeason = panelSeason?.takeIf { it in seasons }
+            ?: eps.firstOrNull { it.season == col.playedSeason && it.episode == col.playedEpisode }?.season
+            ?: seasons.first()
+        panelSeason = selSeason
+
+        val panel = FrameLayout(this).apply {
+            setBackgroundColor(0xF2000000.toInt())
+            isFocusable = true
+            isFocusableInTouchMode = true
+        }
+        // ScrollView с фокус-ловушкой по вертикали: край списка не переводит фокус
+        // на Views под панелью; влево/вправо (внутри панели) — работает штатно
+        fun makeEdgeScroll(lp: LinearLayout.LayoutParams): ScrollView = object : ScrollView(this) {
+            override fun focusSearch(dir: Int): View? {
+                val next = super.focusSearch(dir)
+                if (next == null || next === this) return next
+                var v: View? = next
+                if (dir == View.FOCUS_DOWN || dir == View.FOCUS_UP) {
+                    // вверх/вниз — только внутри своей колонки. Колонка серий выше колонки
+                    // сезонов: без этого ловушки фокус «перепрыгивал» на серию той же высоты
+                    // (полевой баг: OK с низа «Сезон 5» открывал Serial 7 вместо серии колонки сезонов)
+                    while (v != null) { if (v === this) break; v = v.parent as? View }
+                    return if (v != null) next else null
+                }
+                // влево/вправо — переключение колонок: цель должна быть внутри панели
+                while (v != null) { if (v === panel) break; v = v.parent as? View }
+                return if (v != null) next else null
+            }
+        }.apply { layoutParams = lp }
+
+        val vertical = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(Ui.dp(36), Ui.dp(20), Ui.dp(36), Ui.dp(20))
+        }
+        vertical.addView(TextView(this).apply {
+            text = "${movie.title} — Сезоны и серии"
+            setTextColor(Ui.TEXT); textSize = 15f; setTypeface(null, Typeface.BOLD)
+            setPadding(0, 0, 0, Ui.dp(12))
+        })
+        val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+
+        val seasonsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val seasonButtons = mutableListOf<Button>()
+        val epsHeader = TextView(this).apply {
+            setTextColor(0xFF72798A.toInt()); textSize = 10f; setTypeface(null, Typeface.BOLD)
+            setPadding(0, 0, 0, Ui.dp(8))
+        }
+        val epsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        fun buildEpisodes() {
+            epsHeader.text = "СЕЗОН $selSeason — СЕРИИ"
+            epsBox.removeAllViews()
+            val list = eps.filter { it.season == selSeason }.sortedBy { it.episode.toIntOrNull() ?: 0 }
+            val ptr = lastEpisode("collaps", movie)
+            for (ep in list) {
+                val marks = StringBuilder()
+                if (ep.blocked) marks.append(" · заблокировано") else if (ep.hls == null) marks.append(" · нет потока")
+                // duration источника — в секундах (сверено: S5E1 fixture 2578s = замеренные 2578.6s)
+                (ep.duration ?: 0).takeIf { it > 0 }?.let { marks.append(" · ${it / 60} мин") }
+                val isPtr = ptr != null && ptr.first == ep.season && ptr.second == ep.episode
+                val b = Button(this).apply {
+                    text = "Серия ${ep.episode}$marks"
+                    textSize = 11.5f; isAllCaps = false; isFocusable = true
+                    tag = ep.episode
+                    background = if (isPtr) Ui.rounded(Ui.ACCENT, 8) else Ui.rounded(0x14FFFFFF, 8, Ui.STROKE, 1)
+                    setTextColor(if (isPtr) Ui.ACCENT_DARK else Ui.TEXT)
+                    layoutParams = LinearLayout.LayoutParams(Ui.dp(290), Ui.dp(36)).also { it.bottomMargin = Ui.dp(5) }
+                    setOnClickListener {
+                        explicitEpisode = ep.season to ep.episode
+                        closeEpisodePanel()
+                        // ВАЖНО: после closeEpisodePanel — она сбрасывает panelWasOpen в false,
+                        // иначе onResume не восстановит панель после плеера (полевой баг T13.3)
+                        panelWasOpen = true
+                        onPlayClick()
+                    }
+                    setOnKeyListener { _, keyCode, event ->
+                        if (event.action == android.view.KeyEvent.ACTION_DOWN && keyCode == android.view.KeyEvent.KEYCODE_DPAD_LEFT) {
+                            seasonButtons.getOrNull(seasons.indexOf(selSeason))?.requestFocus(); true
+                        } else false
+                    }
+                }
+                epsBox.addView(b)
+            }
+        }
+        fun buildSeasons() {
+            seasonsBox.removeAllViews()
+            seasonButtons.clear()
+            for (s in seasons) {
+                val count = eps.count { it.season == s }
+                val active = s == selSeason
+                val b = Button(this).apply {
+                    text = "Сезон $s · $count сер."
+                    textSize = 12f; isAllCaps = false; isFocusable = true
+                    background = if (active) Ui.rounded(Ui.ACCENT, 10) else Ui.rounded(0x14FFFFFF, 10, Ui.STROKE, 1)
+                    setTextColor(if (active) Ui.ACCENT_DARK else Ui.TEXT)
+                    layoutParams = LinearLayout.LayoutParams(Ui.dp(180), Ui.dp(38)).also { it.bottomMargin = Ui.dp(6) }
+                    setOnClickListener {
+                        if (selSeason != s) { selSeason = s; panelSeason = s; buildEpisodes() }
+                    }
+                    setOnKeyListener { _, keyCode, event ->
+                        if (event.action == android.view.KeyEvent.ACTION_DOWN && keyCode == android.view.KeyEvent.KEYCODE_DPAD_RIGHT) {
+                            epsBox.getChildAt(0)?.requestFocus(); true
+                        } else false
+                    }
+                }
+                seasonButtons.add(b)
+                seasonsBox.addView(b)
+            }
+        }
+        buildSeasons()
+        buildEpisodes()
+
+        val seasonsScroll = makeEdgeScroll(LinearLayout.LayoutParams(Ui.dp(190), Ui.dp(330)))
+        seasonsScroll.addView(seasonsBox)
+        cols.addView(seasonsScroll)
+        val rightCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        rightCol.addView(epsHeader)
+        val epsScroll = makeEdgeScroll(LinearLayout.LayoutParams(Ui.dp(300), Ui.dp(310)).also { it.marginStart = Ui.dp(18) })
+        epsScroll.addView(epsBox)
+        rightCol.addView(epsScroll)
+        cols.addView(rightCol)
+        vertical.addView(cols)
+        vertical.addView(TextView(this).apply {
+            text = "OK — смотреть серию  ·  ◄► — колонки  ·  BACK — закрыть"
+            setTextColor(Ui.MUTED); textSize = 10.5f
+            setPadding(0, Ui.dp(12), 0, 0)
+        })
+        val clp = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+        clp.gravity = android.view.Gravity.CENTER
+        panel.addView(vertical, clp)
+        panel.setOnKeyListener { _, keyCode, event ->
+            if (event.action == android.view.KeyEvent.ACTION_DOWN && keyCode == android.view.KeyEvent.KEYCODE_BACK) { closeEpisodePanel(); true } else false
+        }
+        episodePanel = panel
+        addContentView(panel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        // фокус: серия, выбранная/последняя просмотренная (Astra §2: восстановление фокуса)
+        val focusTarget = explicitEpisode?.second ?: lastEpisode("collaps", movie)?.second
+        panel.post {
+            val idx = focusTarget?.let { f -> (0 until epsBox.childCount).firstOrNull { epsBox.getChildAt(it).tag == f } }
+            (idx?.let { epsBox.getChildAt(it) } ?: epsBox.getChildAt(0))?.requestFocus()
+        }
+    }
+
+    private fun closeEpisodePanel() {
+        episodePanel?.let { (it.parent as? android.view.ViewGroup)?.removeView(it) }
+        episodePanel = null
+        panelWasOpen = false
+    }
+
     private fun startCollapsPlayer(movie: MovieInfo) {
         val col = mCollaps ?: return
-        // Astra UPDATE#10 §1: порядок выбора серии: явно выбранная (появится с UI T13.3)
+        // Astra UPDATE#10 §1: порядок выбора серии: явно выбранная в UI (T13.3)
         // -> последняя открытая -> валидный current -> первая доступная. Серия без hls
-        // не подменяется соседней молча.
+        // не подменяется соседней молча (статус на экране).
         val ptr = if (movie.isSeries) lastEpisode("collaps", movie) else null
-        val ep = col.episodes.firstOrNull { ptr != null && it.season == ptr.first && it.episode == ptr.second && it.hls != null }
+        val selEp = explicitEpisode?.let { p -> col.episodes.firstOrNull { it.season == p.first && it.episode == p.second } }
+        val ep = if (selEp != null) {
+            if (selEp.hls == null) {
+                android.util.Log.w("DetailActivity", "collaps: явно выбранная серия S${selEp.season}E${selEp.episode} без hls — не подменяем молча")
+                statusView.text = "Зеркала: серия S${selEp.season}E${selEp.episode} — нет потока (blocked или только DASH)"
+                return
+            }
+            selEp
+        } else col.episodes.firstOrNull { ptr != null && it.season == ptr.first && it.episode == ptr.second && it.hls != null }
             ?: col.episodes.firstOrNull { it.season == col.playedSeason && it.episode == col.playedEpisode && it.hls != null }
             ?: col.episodes.firstOrNull { it.hls != null }
         val hls = if (movie.isSeries && col.episodes.isNotEmpty()) ep?.hls else col.hls

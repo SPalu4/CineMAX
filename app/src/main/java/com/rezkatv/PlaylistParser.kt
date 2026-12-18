@@ -17,7 +17,9 @@ object PlaylistParser {
     data class Ep(
         val season: Int, val episode: String, val id: Long?, val videoKey: Long?,
         val hls: String?, val dash: String?, val dasha: String?,
-        val audioNames: List<String>, val duration: Long?, val title: String?,
+        val audioNames: List<String>,
+        val duration: Long?,   // длительность в секундах (данные источника: S5E1=2578s, сверено с замером)
+        val title: String?,
         val blocked: Boolean
     )
 
