@@ -29,6 +29,17 @@ object MirrorsApi {
         val translations: List<Pair<Int, String>> // (translationId, name)
     )
 
+    data class AllohaFound(
+        val name: String,
+        val year: Int?,
+        val kpId: Long?,
+        val imdbId: String?,
+        val quality: String?,
+        val iframe: String?,
+        val translationNames: List<String>,
+        val isSeries: Boolean
+    )
+
     private fun conn(url: String): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection
         c.setRequestProperty("User-Agent", UA)
@@ -73,6 +84,52 @@ object MirrorsApi {
 
     // ---------- Alloha: каталог + озвучки + потоки ----------
 
+    /**
+     * Alloha-поиск по названию: `?token=..&name=..`. kp/imdb не нужны —
+     * работает для стённых rezka-карточек без внешних id (путь сторонних приложений).
+     * data может прийти объектом (точное совпадение) или массивом (несколько кандидатов).
+     */
+    fun allohaSearch(title: String): AllohaFound? {
+        val url = "https://api.alloha.tv/?token=" + ALLOHA_TOKEN +
+            "&name=" + URLEncoder.encode(title, "UTF-8")
+        val body = readBody(conn(url))
+        android.util.Log.i("MirrorsApi", "allohaSearch('$title'): ${body.take(3000)}")
+        val o = JSONObject(body)
+        if (o.optString("status") != "success") return null
+        var data = o.opt("data")
+        if (data is org.json.JSONArray) {
+            if (data.length() == 0) return null
+            // при нескольких кандидатах предпочитаем точное совпадение названия
+            var pick = data.optJSONObject(0)
+            for (i in 0 until data.length()) {
+                val e = data.optJSONObject(i)
+                if (e?.optString("name")?.equals(title, ignoreCase = true) == true) { pick = e; break }
+            }
+            data = pick
+        }
+        val d = data as? JSONObject ?: return null
+        val names = mutableListOf<String>()
+        d.optJSONObject("translation_iframe")?.let { ti ->
+            for (k in ti.keys().asSequence()) {
+                val e = ti.optJSONObject(k)
+                val n = e?.optString("translation").takeIf { !it.isNullOrBlank() }
+                    ?: e?.optString("name").takeIf { !it.isNullOrBlank() } ?: k
+                names.add(n)
+            }
+        }
+        val seasons = d.optJSONObject("seasons")
+        return AllohaFound(
+            name = d.optString("name", title),
+            year = d.optInt("year", 0).takeIf { it > 0 },
+            kpId = d.optLong("id_kp", 0L).takeIf { it > 0 },
+            imdbId = d.optString("id_imdb", "").takeIf { it.isNotBlank() },
+            quality = d.optString("quality", "").takeIf { it.isNotBlank() },
+            iframe = d.optString("iframe", "").takeIf { it.isNotBlank() },
+            translationNames = names,
+            isSeries = seasons != null && seasons.length() > 0
+        )
+    }
+
     fun allohaIndex(kinopoiskId: Long?, imdbId: String?): String? {
         if (kinopoiskId == null && imdbId.isNullOrBlank()) return null
         val sb = StringBuilder("https://api.alloha.tv/?token=").append(ALLOHA_TOKEN)
@@ -83,6 +140,13 @@ object MirrorsApi {
         val o = JSONObject(body)
         if (o.optString("status") != "success") return null
         return o.optJSONObject("data")?.optString("iframe", null)
+    }
+
+    /** Публичный fetch для диагностики: HTML iframe-страницы. */
+    fun fetchHtml(iframeUrl: String, referer: String? = null): String {
+        val c = conn(iframeUrl)
+        if (referer != null) c.setRequestProperty("Referer", referer)
+        return readBody(c)
     }
 
     fun parseIframe(iframeUrl: String): AllohaIframe? {

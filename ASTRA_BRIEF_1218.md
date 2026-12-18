@@ -211,3 +211,33 @@ player test on accessible stream, back-navigation to detail screen.
 3. T10 refined: after playback error the next Watch does EXACTLY ONE fresh request for the
    selected tid (freshOnlyTid flag); other translators are retried only if that fresh response
    was explicitly rejected (success=false -> badTids). badTids NOT reset on player errors.
+
+---
+## UPDATE #8 — Зеркала/агрегаторы: Alloha-поиск со стика живой, iframe-хост 404 (build99, 18.12 вечер)
+
+### Контекст
+Стённые rezka-карточки не дают kp/imdb id → playback через rezka-ajax невозможен (premium_content=1).
+Гипотеза из старого приложения: каталог → список зеркал (Kinobox players API) → iframe источника
+(Alloha/Kinogram/Rumba) → свои потоки без стены. Реализуем этот путь.
+
+### Что сделано (build99 на стике, diag через `am start --es diag_title`)
+- `MirrorsApi.allohaSearch()`: `GET api.alloha.tv/?token={T}&name={title}` — поиск по названию, kp/imdb не нужны.
+- `DetailActivity.loadMirrors()`: цепочка fallback — если у карточки нет id, поиск по названию (латиница → реверс-транслит → повтор).
+- diag-режим: дамп сырого ответа поиска + translation_iframe + вариантов iframe в `/sdcard/Android/data/com.rezkatv/files/` (adb pull → `diag_stick_files/files/`).
+
+### Эмпирические результаты (стик, резидентный IP, 18.12 ~14:38)
+1. **api.alloha.tv ЖИВ со стика** (ПК получает TLS reset — совпадает с API-RESEARCH.md: датацентровый IP режет антибот; финальные тесты только со стика).
+2. Поиск по названию работает: «Интерстеллар» → kp=258687, imdb=tt0816692, 8 озвучек; «Гарри Поттер и философский камень» → 11 озвучек (список совпадает со скриншотом старого приложения: Дублированный, Гланц и Королёва, SDI Media, Кравец, Киномания, Визгунов, Дольский, Сербин, Оригинальный, Субтитры).
+3. `data.translation_iframe` = `{id: {name, iframe, quality, uhd, lgbt}}` — у каждой озвучки СВОЙ iframe вида `https://beggins-as.stravers.live/?token_movie={tm}&translation={id}&token={T}`.
+4. **Блокер**: `beggins-as.stravers.live` отдаёт 404 на все варианты: основной iframe, +translation, path-форма `/{token_movie}/`, с Referer (alloha.to / alloha.tv / kinohost.web.app); API не ставит cookies (Set-Cookie: none). С ПК тот же 404 на тех же URL (хост жив, дело не в IP). => Либо поле `iframe` в ответе API устарело/хост ротировался, либо плееру нужен ещё какой-то параметр/заголовок.
+5. «Рокки Это Я» (2026) → `{"status":"error","error_info":"not movie"}` — тайтла нет в базе Alloha (слишком новый). Для релизов 2026 нужен другой источник.
+6. Полные дампы: `CineMAX-base/cinemax/diag_stick_files/files/` (alloha_search.json, translation_iframe.json, variant_*.html, iframe_*.html).
+
+### Вопросы к Астре
+**Q1.** Знаешь ли ты актуальный embed-хост Alloha? API отдаёт `beggins-as.stravers.live`, но он 404-ит на всё (см. п.4). Есть ли альтернативные домены/токены API (api.alloha.to? DLE-модуль `/engine/ajax/controller.php?mod=alloha` на сайтах-зеркалах из API-RESEARCH.md?), или iframe-страница требует доп. параметра/заголовка (например, одноразовая подпись)?
+
+**Q2.** Приоритет Kinobox? Теперь у «Интерстеллара» есть kp=258687 — `api.kinobox.tv/api/players?kinopoisk=258687` (Referer/Origin kinohost.web.app) должен вернуть полный список зеркал (типы Alloha/Kinogram/Rumba = скриншот 2 старого приложения). Имеет смысл сначала пробовать kinoboxPlayers и брать его iframeUrl'ы, прежде чем вкладываться в Alloha iframe?
+
+**Q3.** Для тайтлов, которых нет в Alloha («not movie», релизы 2026): какой источник реалистичен? Kodik — только аниме (shikimori), Collaps требует kp id (а если Alloha тайтл не знает, kp взять неоткуда). Есть ли рабочая со стика связка title→kp (kinopoisk-поиск / tmdb-поиск / alloha alternative_id)?
+
+**Q4.** Ревью структуры T11 (заведена в docs/TASKS.md): T11.1 Kinobox по kp → список зеркал; T11.2 Alloha iframe — резолв живого хоста/токена; T11.3 title→kp резолвер для новинок; T11.4 StubCheck + воспроизведение потоков каждого источника (общий с T4). Верно ли разбивать именно так, или sources следует очерединять иначе (например, сначала только Kinobox как единая точка)?

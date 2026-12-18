@@ -63,6 +63,8 @@ class DetailActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Диагностика зеркал без UI: adb shell am start -n com.rezkatv/.DetailActivity --es diag_title "Рокки Это Я"
+        intent.getStringExtra("diag_title")?.let { runMirrorsDiag(it); finish(); return }
         val url = intent.getStringExtra("url") ?: run { finish(); return }
 
         val rootBg = LinearLayout(this).apply {
@@ -518,35 +520,161 @@ class DetailActivity : Activity() {
         }
     }
 
+    /**_diag: полный конвейер зеркал по названию — для автотеста через adb (лог «MirrorsDiag»).*/
+    private fun runMirrorsDiag(title: String) {
+        Thread {
+            val dir = getExternalFilesDir(null)
+            try {
+                android.util.Log.i("MirrorsDiag", "=== diag start: '$title' ===")
+                // 0) полный сырой ответ поиска в файл (logcat обрезает длинные строки)
+                try {
+                    val rawUrl = "https://api.alloha.tv/?token=" + MirrorsApi.ALLOHA_TOKEN +
+                        "&name=" + java.net.URLEncoder.encode(title, "UTF-8")
+                    val raw = MirrorsApi.fetchHtml(rawUrl)
+                    dir?.let { java.io.File(it, "alloha_search.json").writeText(raw) }
+                    android.util.Log.i("MirrorsDiag", "raw search saved: ${raw.length} chars -> ${dir}")
+                } catch (e: Exception) { android.util.Log.e("MirrorsDiag", "raw dump failed", e) }
+                val found = MirrorsApi.allohaSearch(title)
+                android.util.Log.i(
+                    "MirrorsDiag",
+                    "found: ${found?.let { "name=${it.name} year=${it.year} kp=${it.kpId} imdb=${it.imdbId} " +
+                        "q=${it.quality} series=${it.isSeries} dubs=${it.translationNames.size}: ${it.translationNames.take(12)} " +
+                        "iframe=${it.iframe?.take(90)}" } ?: "null"}"
+                )
+                val iframe = found?.iframe
+                if (iframe != null) {
+                    // 1) HTML iframe с разными Referer + сохранение в файл
+                    for (ref in listOf<String?>(null, "https://alloha.to/", "https://alloha.tv/", "https://kinohost.web.app/")) {
+                        try {
+                            val html = MirrorsApi.fetchHtml(iframe, ref)
+                            val tag = ref?.replace(Regex("[^a-z.]"), "") ?: "none"
+                            dir?.let { java.io.File(it, "iframe_$tag.html").writeText(html) }
+                            android.util.Log.i("MirrorsDiag", "iframe ref=$ref len=${html.length} is404=${html.contains("404 Not Found")}")
+                        } catch (e: Exception) {
+                            android.util.Log.e("MirrorsDiag", "iframe ref=$ref failed", e)
+                        }
+                    }
+                    // 2) полная структура translation_iframe (озвучки со своими iframe)
+                    var dubIframe: String? = null
+                    var cookies: String? = null
+                    try {
+                        val rawUrl = "https://api.alloha.tv/?token=" + MirrorsApi.ALLOHA_TOKEN +
+                            "&name=" + java.net.URLEncoder.encode(title, "UTF-8")
+                        // сырой fetch с заголовками: ловим Set-Cookie для сессии
+                        val rc = java.net.URL(rawUrl).openConnection() as java.net.HttpURLConnection
+                        rc.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36")
+                        val rawBody = rc.inputStream.bufferedReader().readText()
+                        cookies = rc.headerFields["Set-Cookie"]?.joinToString("; ")
+                        android.util.Log.i("MirrorsDiag", "api set-cookie: ${cookies?.take(200) ?: "(none)"}")
+                        val o = org.json.JSONObject(rawBody)
+                        val data = o.optJSONObject("data")
+                        val ti = data?.optJSONObject("translation_iframe")
+                        dir?.let { ti?.let { t -> java.io.File(it, "translation_iframe.json").writeText(t.toString(2)) } }
+                        android.util.Log.i("MirrorsDiag", "translation_iframe: ${ti?.length() ?: 0} dubs, saved")
+                        // первый даб как кандидат на iframe-тест
+                        ti?.keys()?.asSequence()?.firstOrNull()?.let { k ->
+                            dubIframe = ti.optJSONObject(k)?.optString("iframe", null)
+                            android.util.Log.i("MirrorsDiag", "dub[$k] iframe: ${dubIframe?.take(140)}")
+                        }
+                    } catch (e: Exception) { android.util.Log.e("MirrorsDiag", "translation_iframe dump failed", e) }
+                    // 3) варианты iframe-страницы: с translation, с cookies, path-форма
+                    try {
+                        val base = iframe.substringBefore("?")
+                        val tm = Regex("token_movie=([a-f0-9]+)").find(iframe)?.groupValues?.get(1)
+                        val variants = mutableListOf<Pair<String, String?>>()
+                        if (dubIframe != null) variants.add("dub" to dubIframe)
+                        if (tm != null) {
+                            variants.add("path" to "$base/$tm/")
+                            variants.add("main+tr87" to "$iframe&translation=87")
+                        }
+                        for ((tag, u) in variants) {
+                            try {
+                                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36")
+                                c.setRequestProperty("Referer", "https://alloha.to/")
+                                if (cookies != null) c.setRequestProperty("Cookie", cookies)
+                                val code = c.responseCode
+                                val body = (if (code in 200..399) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+                                dir?.let { java.io.File(it, "variant_$tag.html").writeText("HTTP $code\n" + body) }
+                                android.util.Log.i("MirrorsDiag", "variant[$tag] HTTP $code len=${body.length} head=${body.take(160).replace('\n', ' ')}")
+                            } catch (e: Exception) {
+                                android.util.Log.e("MirrorsDiag", "variant[$tag] failed", e)
+                            }
+                        }
+                    } catch (e: Exception) { android.util.Log.e("MirrorsDiag", "variants failed", e) }
+                    val ai = MirrorsApi.parseIframe(iframe)
+                    android.util.Log.i(
+                        "MirrorsDiag",
+                        "iframe parsed: ${ai?.let { "film=${it.filmId} user.len=${it.user.length} trans=${it.translations.size}: ${it.translations.take(10)}" } ?: "null"}"
+                    )
+                    if (ai != null) {
+                        val first = ai.translations.firstOrNull()?.first
+                        val streams = MirrorsApi.allohaStreams(ai, first)
+                        android.util.Log.i(
+                            "MirrorsDiag",
+                            "streams(trans=$first): ${streams.size} -> ${streams.joinToString { it.quality }}; first=${streams.firstOrNull()?.url?.take(70)}"
+                        )
+                    }
+                }
+                android.util.Log.i("MirrorsDiag", "=== diag done ===")
+            } catch (e: Exception) {
+                android.util.Log.e("MirrorsDiag", "diag failed", e)
+            }
+        }.start()
+    }
+
     private fun loadMirrors() {
         val movie = info ?: return
         if (mirrorsBusy) return
         mirrorsBusy = true
         progress.visibility = View.VISIBLE
-        statusView.text = "Зеркала: поиск «${movie.title}» (kp=${movie.kinopoiskId}, imdb=${movie.imdbId})..."
+        statusView.text = "Зеркала: поиск «${movie.title}»..."
         Thread {
             try {
-                // 1) список всех зеркал по kinopoisk id (Kinobox)
-                mPlayers = if (movie.kinopoiskId > 0) {
-                    try { MirrorsApi.kinoboxPlayers(movie.kinopoiskId) } catch (e: Exception) {
+                var viaName = false
+                var found: MirrorsApi.AllohaFound? = null
+                // 1) Alloha по id карточки, если он есть
+                var iframeUrl: String? = null
+                val kp = movie.kinopoiskId.takeIf { it > 0 }
+                val imdb = movie.imdbId.takeIf { it.isNotBlank() }
+                if (kp != null || imdb != null) {
+                    iframeUrl = try { MirrorsApi.allohaIndex(kp, imdb) } catch (e: Exception) {
+                        android.util.Log.w("MirrorsApi", "allohaIndex(id) failed", e); null }
+                }
+                // 2) Стённая карточка без id — поиск Alloha по названию (как в стороннем приложении)
+                if (iframeUrl == null) {
+                    viaName = true
+                    found = try { MirrorsApi.allohaSearch(movie.title) } catch (e: Exception) {
+                        android.util.Log.w("MirrorsApi", "allohaSearch failed", e); null }
+                    if (found == null && movie.title.any { it in 'A'..'Z' || it in 'a'..'z' }) {
+                        val ru = FilmixApi.translitToRu(movie.title)
+                        if (ru.isNotBlank() && ru != movie.title) {
+                            android.util.Log.i("MirrorsApi", "allohaSearch retry ru '$ru'")
+                            found = try { MirrorsApi.allohaSearch(ru) } catch (e: Exception) {
+                                android.util.Log.w("MirrorsApi", "allohaSearch(ru) failed", e); null }
+                        }
+                    }
+                    iframeUrl = found?.iframe
+                }
+                // 3) Kinobox-зеркала: по id карточки или по id, найденному поиском
+                val kpForKb = kp ?: found?.kpId
+                mPlayers = if (kpForKb != null && kpForKb > 0) {
+                    try { MirrorsApi.kinoboxPlayers(kpForKb) } catch (e: Exception) {
                         android.util.Log.w("MirrorsApi", "kinobox failed", e); emptyList()
                     }
                 } else emptyList()
-                // 2) Alloha: iframe → озвучки
-                val kp = movie.kinopoiskId.takeIf { it > 0 }
-                val imdb = movie.imdbId.takeIf { it.isNotBlank() }
-                val iframeUrl = MirrorsApi.allohaIndex(kp, imdb)
                 mAlloha = iframeUrl?.let { try { MirrorsApi.parseIframe(it) } catch (e: Exception) {
                     android.util.Log.w("MirrorsApi", "iframe parse failed", e); null } }
                 mTransId = null
                 mStreams = emptyList()
+                val how = if (viaName) "по названию${found?.let { " «${it.name}» ${it.year ?: ""}" } ?: ""}" else "по id"
                 runOnUiThread {
                     mirrorsBusy = false
                     progress.visibility = View.GONE
                     statusView.text = when {
-                        mAlloha != null -> "Зеркала: Alloha готов — ${mAlloha!!.translations.size} озвучек"
+                        mAlloha != null -> "Зеркала: Alloha готов ($how) — ${mAlloha!!.translations.size} озвучек"
                         mPlayers.isNotEmpty() -> "Зеркала: найдены ${mPlayers.joinToString { it.type }}, но Alloha не ответила"
-                        else -> "Зеркала: ничего не найдено для «${movie.title}»"
+                        else -> "Зеркала: ничего не найдено для «${movie.title}» ($how)"
                     }
                     render(movie)
                 }
