@@ -563,7 +563,7 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             // лайм-«кистевой мазок», огибающий левый контур пилюли (референс): вся
             // полоска ЦЕЛИКОМ внутри вью (клип не режет — прямых срезов нет), ширина
             // по длине дуги w(t)=wMax·sin(πt)^0.85 — концы плавно уходят в «иголку»
-            // (почти в пиксель), середина толще (~3.5dp); внешний край касается кромки
+            // (почти в пиксель), середина ~2.5dp; мазок сидит НА контуре пилюли
             paint.style = android.graphics.Paint.Style.FILL
             paint.color = Ui.ACCENT
             val pr = Ui.dp(12).toFloat()       // радиус скругления пилюли
@@ -586,12 +586,18 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             fun seg(x0: Float, y0: Float, x1: Float, y1: Float, n: Int) {
                 for (i in 1..n) add(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
             }
+            // хвостики вливаются в дугу на 250°/110°: там контур пилюли ещё не упирается
+            // в y=0/y=h, поэтому мазок не вылезает за край вью и кончики НЕ обрезаются
+            val axT = L + pr + pr * Math.cos(Math.toRadians(250.0)).toFloat()
+            val ayT = pr + pr * Math.sin(Math.toRadians(250.0)).toFloat()
             add(L + pr + tail, tipY)                  // кончик хвостика сверху (сходится в точку)
-            seg(L + pr + tail, tipY, L + pr, tipY, 4) // хвостик вдоль верхней кромки
-            arc(L + pr, pr, pr, 270f, 180f, 14)       // дуга РАДИУСА пилюли — мазок на её контуре
+            seg(L + pr + tail, tipY, axT, ayT, 4)     // хвостик вдоль верхней кромки
+            arc(L + pr, pr, pr, 250f, 180f, 14)       // дуга РАДИУСА пилюли — мазок на её контуре
             seg(L, pr, L, h - pr, 8)                  // боковая: x = левый край пилюли
-            arc(L + pr, h - pr, pr, 180f, 90f, 14)    // дуга нижнего скругления
-            seg(L + pr, h - tipY, L + pr + tail, h - tipY, 4) // хвостик снизу
+            arc(L + pr, h - pr, pr, 180f, 110f, 14)   // дуга нижнего скругления
+            val axB = L + pr + pr * Math.cos(Math.toRadians(110.0)).toFloat()
+            val ayB = (h - pr) + pr * Math.sin(Math.toRadians(110.0)).toFloat()
+            seg(axB, ayB, L + pr + tail, h - tipY, 4) // хвостик снизу
             val n = pts.size
             // длина дуги → t∈[0,1]; ширина sin^0.85: толстая середина, иголки на концах
             val sArr = FloatArray(n)
