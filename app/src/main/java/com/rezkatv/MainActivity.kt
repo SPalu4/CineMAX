@@ -526,7 +526,7 @@ class MainActivity : Activity() {
 /**
  * Элемент сайдбара «Библиотека» — по референсу MAXimaTOR-TV-v3 (скрин пользователя 18.12):
  *  · активная категория — пилюля + аккуратная ЛАЙМОВАЯ ДУГООБРАЗНАЯ полоса у левого
- *    края ( arcs дуги большой окружности, 60°, скруглённые концы);
+ *    края с ПЕРЕМЕННОЙ шириной (кистевой мазок: ~4dp в середине, сужается в кончики);
  *  · категория под курсором D-pad (не активная) — пилюля + белый жирный текст,
  *    БЕЗ полоски и БЕЗ кольца (ровно как в референсе: при перемещении полоски не видно);
  *  · системный дефолтный хайлайт фокуса отключён (рисовали бы свой).
@@ -556,17 +556,33 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             canvas.drawRoundRect(r, rad, rad, paint)
         }
         if (isActive) {
-            // лайм-дуга у левого края: дуга 60° окружности с центром правее —
-            // «(»-образная аккуратная полоска со скруглёнными концами
-            paint.style = android.graphics.Paint.Style.STROKE
-            paint.strokeWidth = Ui.dp(3).toFloat()
-            paint.strokeCap = android.graphics.Paint.Cap.ROUND
+            // лайм-дуга у левого края — как в референсе: Ширина ПЕРЕМЕННАЯ,
+            // кистевой мазок: толстая в середине (~4dp), сужается в кончики.
+            // Закрашенный серп: внешняя+внутренняя дуги 60° с шириной w(t)=wMax·sin(πt)
+            paint.style = android.graphics.Paint.Style.FILL
             paint.color = Ui.ACCENT
             val cy = h / 2f
-            val radius = (cy - Ui.dp(3).toFloat()) / 0.5f // sin30°=0.5: концы дуги у верх/низ падинга
+            val radius = (cy - Ui.dp(3).toFloat()) / 0.5f // sin30°=0.5: концы у верх/низ падинга
             val cx = Ui.dp(1).toFloat() + radius
-            r.set(cx - radius, cy - radius, cx + radius, cy + radius)
-            canvas.drawArc(r, 150f, 60f, false, paint)
+            val wMax = Ui.dp(4).toFloat()
+            val path = android.graphics.Path()
+            val steps = 24
+            for (i in 0..steps) { // внешняя кромка: сверху вниз по дуге
+                val a = Math.PI * (150.0 + 60.0 * i / steps) / 180.0
+                val w = (wMax * Math.sin(Math.PI * i / steps)) / 2f
+                val rr = radius + w
+                val x = (cx + rr * Math.cos(a)).toFloat()
+                val y = (cy + rr * Math.sin(a)).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            for (i in steps downTo 0) { // внутренняя кромка: обратно
+                val a = Math.PI * (150.0 + 60.0 * i / steps) / 180.0
+                val w = (wMax * Math.sin(Math.PI * i / steps)) / 2f
+                val rr = radius - w
+                path.lineTo((cx + rr * Math.cos(a)).toFloat(), (cy + rr * Math.sin(a)).toFloat())
+            }
+            path.close()
+            canvas.drawPath(path, paint)
         }
         super.onDraw(canvas)
     }
