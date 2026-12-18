@@ -232,11 +232,45 @@ class DetailActivity : Activity() {
                 currentTranslatorId = movie.defaultTranslatorId
                 currentEpisode = movie.episodes.firstOrNull()
                 runOnUiThread { render(movie) }
-                // Движок Rezka больше не отдаёт стримы (get_cdn_* всегда url:false, 2026-12).
-                // Авто-переключение на Filmix, если у Rezka нет встроенных потоков.
+                // T3: ajax-проба get_cdn_* по известным tid ДО фолбэка на Filmix.
+                // Даже под стеной ajax-стрим API жив; tid'ы берутся из карточки или из tid-кэша.
+                // Найденные стримы прогоняются через StubCheck (анти-заглушка, T4).
                 if (movie.embeddedStreams.isEmpty() && !useFilmix && !useMirrors) {
-                    android.util.Log.i("RezkaTV", "no rezka streams for id=${movie.id} -> auto-switch to Filmix")
-                    runOnUiThread { onSourceToggle() }
+                    android.util.Log.i("RezkaTV", "no embedded streams for id=${movie.id} -> ajax probe (tids=${movie.translators.map { it.id }})")
+                    Thread {
+                        if (isFinishing) return@Thread
+                        val ep = currentEpisode
+                        val season = ep?.season ?: 0
+                        val episode = ep?.number ?: 0
+                        var tids = movie.translators.map { it.id }
+                        if (tids.isEmpty() && movie.defaultTranslatorId > 0) tids = listOf(movie.defaultTranslatorId)
+                        if (tids.isEmpty()) tids = RezkaApi.cachedTids(movie.id)
+                        var found = emptyList<StreamQuality>()
+                        var rawTotal = 0
+                        for (t in tids) {
+                            try {
+                                val list = RezkaApi.fetchStreams(movie, t, season, episode)
+                                if (list.isEmpty()) continue
+                                rawTotal += list.size
+                                val kept = StubCheck.filter(list).kept
+                                if (kept.isNotEmpty()) { found = kept; break }
+                            } catch (e: Exception) {
+                                android.util.Log.w("RezkaTV", "ajax probe tid=$t: ${e.javaClass.simpleName}")
+                            }
+                        }
+                        if (isFinishing) return@Thread
+                        if (found.isNotEmpty()) {
+                            streams = found
+                            android.util.Log.i("RezkaTV", "ajax probe OK: ${found.size} качеств через rezka-ajax")
+                            runOnUiThread {
+                                statusView.text = "Качества: " + found.joinToString(", ") { it.quality } + "  (rezka-ajax)"
+                                progress.visibility = View.GONE
+                            }
+                        } else {
+                            android.util.Log.i("RezkaTV", "ajax probe: стримов нет (всего сырых: $rawTotal, вероятно стена/заглушки) -> Filmix fallback")
+                            runOnUiThread { onSourceToggle() }
+                        }
+                    }.start()
                 }
             } catch (e: Exception) {
                 android.util.Log.w("RezkaTV", "fetchMovie failed: ${e.javaClass.simpleName}: ${e.message?.take(80)}")
