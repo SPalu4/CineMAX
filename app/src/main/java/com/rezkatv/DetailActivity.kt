@@ -1,0 +1,747 @@
+package com.rezkatv
+
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.app.Activity
+
+class DetailActivity : Activity() {
+
+    private var info: MovieInfo? = null
+    private var currentTranslatorId: Int = 0
+    private var currentEpisode: Episode? = null
+    private var streams: List<StreamQuality> = emptyList()
+
+    // --- Filmix (независимый источник, без стены) ---
+    private var useFilmix = false
+    private var filmixBusy = false
+    private var fFilmixId = 0
+    private var fIsSeries = false
+    private var fTranslations: List<FilmixApi.MovieTranslation> = emptyList()
+    private var fTransIndex = 0
+    private var fSeries: List<FilmixApi.SeriesEpisode> = emptyList()
+    private var fEpisodeIndex = 0
+
+    // --- Mirrors (Kinobox + Alloha агрегаторы) ---
+    private var useMirrors = false
+    private var mirrorsBusy = false
+    private var mPlayers: List<MirrorsApi.MirrorPlayer> = emptyList()
+    private var mAlloha: MirrorsApi.AllohaIframe? = null
+    private var mTransId: Int? = null
+    private var mStreams: List<StreamQuality> = emptyList()
+
+    private lateinit var titleView: TextView
+    private lateinit var descView: TextView
+    private lateinit var translatorsLayout: LinearLayout
+    private lateinit var mirrorsLayout: LinearLayout
+    private lateinit var episodesLayout: LinearLayout
+    private lateinit var playButton: Button
+    private lateinit var sourceButton: Button
+    private lateinit var statusView: TextView
+    private lateinit var progress: ProgressBar
+
+    private lateinit var eyebrowView: TextView
+    private lateinit var posterView: ImageView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val url = intent.getStringExtra("url") ?: run { finish(); return }
+
+        val rootBg = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = Ui.background()
+            setPadding(Ui.dp(36), Ui.dp(24), Ui.dp(36), Ui.dp(24))
+        }
+        val scroll = ScrollView(this)
+        scroll.addView(rootBg)
+
+        // панель-«диалог» как в макете: постер слева, инфо справа
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = Ui.rounded(Ui.PANEL, 22, 0x22FFFFFF, 1)
+            setPadding(Ui.dp(24), Ui.dp(24), Ui.dp(30), Ui.dp(24))
+        }
+        rootBg.addView(panel)
+
+        // левая колонка — постер
+        posterView = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(Ui.dp(216), Ui.dp(324))
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = Ui.rounded(0xFF1A2233.toInt(), 16)
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+        }
+        panel.addView(posterView)
+
+        // правая колонка
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            setPadding(Ui.dp(26), Ui.dp(4), 0, 0)
+        }
+        panel.addView(right)
+
+        eyebrowView = TextView(this).apply {
+            text = "ЗАГРУЗКА…"
+            setTextColor(Ui.ACCENT)
+            textSize = 10f
+            setTypeface(null, Typeface.BOLD)
+        }
+        right.addView(eyebrowView)
+
+        titleView = TextView(this).apply {
+            setTextColor(Ui.TEXT)
+            textSize = 24f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, Ui.dp(8), 0, Ui.dp(6))
+        }
+        right.addView(titleView)
+
+        sourceButton = Button(this).apply {
+            text = "Источник: Rezka"
+            textSize = 11f
+            isAllCaps = false
+            isFocusable = true
+            background = Ui.rounded(0x14FFFFFF, 10, Ui.STROKE, 1)
+            setTextColor(Ui.TEXT)
+            setPadding(Ui.dp(12), Ui.dp(6), Ui.dp(12), Ui.dp(6))
+            layoutParams = LinearLayout.LayoutParams(Ui.dp(190), Ui.dp(32)).also { it.setMargins(0, 0, 0, Ui.dp(10)) }
+            setOnClickListener { onSourceToggle() }
+        }
+        right.addView(sourceButton)
+
+        descView = TextView(this).apply {
+            setTextColor(Ui.MUTED)
+            textSize = 12f
+            maxLines = 5
+            setPadding(0, 0, 0, Ui.dp(12))
+        }
+        right.addView(descView)
+
+        translatorsLayout = makeHLine("ОЗВУЧКА")
+        translatorsLayout.visibility = View.GONE
+        right.addView(translatorsLayout)
+
+        mirrorsLayout = makeHLine("ЗЕРКАЛА (Alloha/Kinobox)")
+        mirrorsLayout.visibility = View.GONE
+        right.addView(mirrorsLayout)
+
+        episodesLayout = makeHLine("СЕРИИ")
+        episodesLayout.visibility = View.GONE
+        right.addView(episodesLayout)
+
+        val actions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, Ui.dp(14), 0, 0)
+        }
+        playButton = Button(this).apply {
+            text = "▶  СМОТРЕТЬ"
+            textSize = 13f
+            isAllCaps = false
+            setTypeface(null, Typeface.BOLD)
+            isFocusable = true
+            background = Ui.rounded(Ui.ACCENT, 12)
+            setTextColor(Ui.ACCENT_DARK)
+            setPadding(Ui.dp(26), Ui.dp(11), Ui.dp(26), Ui.dp(11))
+            layoutParams = LinearLayout.LayoutParams(Ui.dp(220), Ui.dp(44))
+            setOnClickListener { onPlayClick() }
+        }
+        actions.addView(playButton)
+        val backBtn = Button(this).apply {
+            text = "← Назад"
+            textSize = 12f
+            isAllCaps = false
+            isFocusable = true
+            background = Ui.pillBg(12)
+            setTextColor(Ui.pillText())
+            setPadding(Ui.dp(18), Ui.dp(10), Ui.dp(18), Ui.dp(10))
+            layoutParams = LinearLayout.LayoutParams(Ui.dp(120), Ui.dp(44)).also { it.marginStart = Ui.dp(10) }
+            setOnClickListener { finish() }
+        }
+        actions.addView(backBtn)
+        right.addView(actions)
+
+        statusView = TextView(this).apply {
+            setTextColor(Ui.GOLD)
+            textSize = 12f
+            setPadding(0, Ui.dp(10), 0, 0)
+        }
+        right.addView(statusView)
+
+        val overlay = FrameLayout(this)
+        overlay.addView(
+            scroll,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        progress = ProgressBar(this)
+        progress.visibility = View.VISIBLE
+        val progressLp = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER,
+        )
+        progressLp.gravity = Gravity.CENTER
+        overlay.addView(progress, progressLp)
+        setContentView(overlay)
+
+        val direct = intent.getBooleanExtra("f_direct", false)
+        val fTitle = intent.getStringExtra("f_title").orEmpty()
+        val fPoster = intent.getStringExtra("f_poster").orEmpty()
+
+        Thread {
+            if (isFinishing || isDestroyed) return@Thread
+            if (direct) {
+                // Карточка из каталога Filmix — идём напрямую по postId из URL
+                val pid = Regex("/(\\d{2,7})-[a-z]").find(url)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                val stub = MovieInfo(
+                    id = pid.toLong(), title = fTitle.ifBlank { "Загрузка…" }, poster = fPoster,
+                    description = "", isSeries = false, defaultTranslatorId = 0,
+                    translators = emptyList(), episodes = emptyList()
+                )
+                info = stub
+                useFilmix = true
+                runOnUiThread {
+                    titleView.text = stub.title
+                    sourceButton.text = "Источник: Filmix"
+                    sourceButton.background = Ui.rounded(Ui.ACCENT, 10)
+                    sourceButton.setTextColor(Ui.ACCENT_DARK)
+                }
+                if (pid > 0) loadFilmixById(pid)
+                else runOnUiThread { progress.visibility = View.GONE; statusView.text = "Filmix: id не найден" }
+                return@Thread
+            }
+            try {
+                val movie = RezkaApi.fetchMovie(url)
+                info = movie
+                currentTranslatorId = movie.defaultTranslatorId
+                currentEpisode = movie.episodes.firstOrNull()
+                runOnUiThread { render(movie) }
+                // Движок Rezka больше не отдаёт стримы (get_cdn_* всегда url:false, 2026-12).
+                // Авто-переключение на Filmix, если у Rezka нет встроенных потоков.
+                if (movie.embeddedStreams.isEmpty() && !useFilmix && !useMirrors) {
+                    android.util.Log.i("RezkaTV", "no rezka streams for id=${movie.id} -> auto-switch to Filmix")
+                    runOnUiThread { onSourceToggle() }
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("RezkaTV", "fetchMovie failed: ${e.javaClass.simpleName}: ${e.message?.take(80)}")
+                if (!useFilmix && !useMirrors) {
+                    // Карточка Rezka не отдалась (премиум-стенка и т.п.) — пробуем Filmix.
+                    android.util.Log.i("RezkaTV", "rezka card failed -> auto-switch to Filmix")
+                    runOnUiThread { onSourceToggle() }
+                } else {
+                    runOnUiThread {
+                        statusView.text = "Ошибка загрузки: ${e.message}"
+                        progress.visibility = View.GONE
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun makeHLine(label: String): LinearLayout {
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, Ui.dp(4), 0, Ui.dp(8))
+        }
+        val head = TextView(this).apply {
+            text = label
+            setTextColor(0xFF72798A.toInt())
+            textSize = 9.5f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, 0, 0, Ui.dp(6))
+        }
+        wrap.addView(head)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isHorizontalScrollBarEnabled = false
+            setPadding(0, 0, 0, Ui.dp(4))
+        }
+        val scrollH = HorizontalScrollView(this)
+        scrollH.addView(row)
+        wrap.addView(scrollH)
+        wrap.tag = row
+        return wrap
+    }
+
+    @Suppress("UNUSED_PARAMETER")
+    private fun hlineRow(wrap: LinearLayout): LinearLayout = wrap.tag as LinearLayout
+
+    private fun render(movie: MovieInfo) {
+        titleView.text = movie.title
+        descView.text = movie.description
+        eyebrowView.text = (if (movie.isSeries) "СЕРИАЛ" else "ФИЛЬМ") +
+            (if (useMirrors) "  •  MIRRORS" else if (useFilmix) "  •  FILMIX" else "  •  REZKA")
+        if (movie.poster.isNotBlank() && posterView.drawable == null) {
+            try {
+                com.bumptech.glide.Glide.with(this)
+                    .load(movie.poster)
+                    .transform(com.bumptech.glide.load.resource.bitmap.RoundedCorners(Ui.dp(16)))
+                    .into(posterView)
+            } catch (_: Exception) {}
+        }
+
+        val tRow = hlineRow(translatorsLayout)
+        tRow.removeAllViews()
+        translatorsLayout.visibility = View.VISIBLE
+        mirrorsLayout.visibility = View.GONE
+        if (useMirrors) {
+            // озвучки из Alloha fileList
+            val tr = mAlloha?.translations ?: emptyList()
+            if (tr.isEmpty()) translatorsLayout.visibility = View.GONE
+            for ((idx, t) in tr.withIndex()) {
+                val b = Ui.makeChip(this, t.second)
+                val active = mTransId == null && idx == 0 || mTransId == t.first
+                b.background = if (active) Ui.rounded(Ui.ACCENT, 10) else Ui.rounded(0x14FFFFFF, 10, Ui.STROKE, 1)
+                b.setTextColor(if (active) Ui.ACCENT_DARK else Ui.TEXT)
+                b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(34)).also { it.marginEnd = Ui.dp(7) }
+                b.isFocusable = true
+                b.setOnClickListener {
+                    mTransId = t.first
+                    mStreams = emptyList()
+                    render(info!!)
+                }
+                tRow.addView(b)
+            }
+            // список зеркал Kinobox
+            val mRow = hlineRow(mirrorsLayout)
+            mRow.removeAllViews()
+            mirrorsLayout.visibility = if (mPlayers.isEmpty()) View.GONE else View.VISIBLE
+            for (p in mPlayers) {
+                val b = Ui.makeChip(this, p.type + if (p.iframeUrl == null) " (нет)" else "")
+                b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(30)).also { it.marginEnd = Ui.dp(7) }
+                b.isFocusable = true
+                b.setOnClickListener {
+                    statusView.text = "Зеркало ${p.type}: ${p.iframeUrl ?: "ссылка отсутствует"}"
+                }
+                mRow.addView(b)
+            }
+        } else if (useFilmix) {
+            for ((idx, t) in fTranslations.withIndex()) {
+                val b = Ui.makeChip(this, t.name)
+                val active = idx == fTransIndex
+                b.background = if (active) Ui.rounded(Ui.ACCENT, 10) else Ui.rounded(0x14FFFFFF, 10, Ui.STROKE, 1)
+                b.setTextColor(if (active) Ui.ACCENT_DARK else Ui.TEXT)
+                val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(34)).also { it.marginEnd = Ui.dp(7) }
+                b.layoutParams = lp
+                b.isFocusable = true
+                b.setOnClickListener {
+                    fTransIndex = idx
+                    streams = emptyList()
+                    fEpisodeIndex = 0
+                    if (fIsSeries) loadFilmixSeries()
+                    else runOnUiThread { render(info!!) }
+                }
+                tRow.addView(b)
+            }
+        } else {
+            for (t in movie.translators) {
+                val b = Ui.makeChip(this, t.name)
+                val active = t.id == currentTranslatorId
+                b.background = if (active) Ui.rounded(Ui.ACCENT, 10) else Ui.rounded(0x14FFFFFF, 10, Ui.STROKE, 1)
+                b.setTextColor(if (active) Ui.ACCENT_DARK else Ui.TEXT)
+                b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(34)).also { it.marginEnd = Ui.dp(7) }
+                b.isFocusable = true
+                b.setOnClickListener {
+                    currentTranslatorId = t.id
+                    streams = emptyList()
+                    render(info!!)
+                }
+                tRow.addView(b)
+            }
+        }
+
+        val eRow = hlineRow(episodesLayout)
+        eRow.removeAllViews()
+        if (useMirrors) {
+            episodesLayout.visibility = View.GONE
+        } else if (useFilmix) {
+            if (fIsSeries && fSeries.isNotEmpty()) {
+                episodesLayout.visibility = View.VISIBLE
+                for ((idx, ep) in fSeries.withIndex()) {
+                    val b = Ui.makeChip(this, "S${ep.season}E${ep.number}", small = true)
+                    val active = idx == fEpisodeIndex
+                    b.background = if (active) Ui.rounded(Ui.ACCENT, 8) else Ui.rounded(0x14FFFFFF, 8, Ui.STROKE, 1)
+                    b.setTextColor(if (active) Ui.ACCENT_DARK else Ui.TEXT)
+                    b.layoutParams = LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(28)).also { it.marginEnd = Ui.dp(6) }
+                    b.isFocusable = true
+                    b.setOnClickListener {
+                        fEpisodeIndex = idx
+                        streams = emptyList()
+                        render(info!!)
+                    }
+                    eRow.addView(b)
+                }
+            } else {
+                episodesLayout.visibility = View.GONE
+            }
+        } else if (movie.isSeries && movie.episodes.isNotEmpty()) {
+            episodesLayout.visibility = View.VISIBLE
+            for (ep in movie.episodes.take(50)) {
+                val b = Ui.makeChip(this, if (ep.season > 0) "S${ep.season}E${ep.number}" else "E${ep.number}", small = true)
+                val active = ep == currentEpisode
+                b.background = if (active) Ui.rounded(Ui.ACCENT, 8) else Ui.rounded(0x14FFFFFF, 8, Ui.STROKE, 1)
+                b.setTextColor(if (active) Ui.ACCENT_DARK else Ui.TEXT)
+                b.layoutParams = LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(28)).also { it.marginEnd = Ui.dp(6) }
+                b.isFocusable = true
+                b.setOnClickListener {
+                    currentEpisode = ep
+                    streams = emptyList()
+                    render(info!!)
+                }
+                eRow.addView(b)
+            }
+        } else {
+            episodesLayout.visibility = View.GONE
+        }
+
+        progress.visibility = View.GONE
+        updatePlayLabel(movie)
+    }
+
+    private fun onSourceToggle() {
+        val movie = info ?: return
+        // цикл: Rezka → Filmix → Зеркала → Rezka
+        val next = if (!useFilmix && !useMirrors) 1 else if (useFilmix) 2 else 0
+        useFilmix = next == 1
+        useMirrors = next == 2
+        sourceButton.text = when (next) {
+            1 -> "Источник: Filmix (720p)"
+            2 -> "Источник: Зеркала (Alloha)"
+            else -> "Источник: Rezka"
+        }
+        sourceButton.background = if (next != 0) Ui.rounded(Ui.ACCENT, 10) else Ui.rounded(0x14FFFFFF, 10, Ui.STROKE, 1)
+        sourceButton.setTextColor(if (next != 0) Ui.ACCENT_DARK else Ui.TEXT)
+        statusView.setTextColor(Ui.GOLD)
+        streams = emptyList()
+        when (next) {
+            1 -> loadFilmix()
+            2 -> loadMirrors()
+            else -> render(movie)
+        }
+    }
+
+    private fun loadMirrors() {
+        val movie = info ?: return
+        if (mirrorsBusy) return
+        mirrorsBusy = true
+        progress.visibility = View.VISIBLE
+        statusView.text = "Зеркала: поиск «${movie.title}» (kp=${movie.kinopoiskId}, imdb=${movie.imdbId})..."
+        Thread {
+            try {
+                // 1) список всех зеркал по kinopoisk id (Kinobox)
+                mPlayers = if (movie.kinopoiskId > 0) {
+                    try { MirrorsApi.kinoboxPlayers(movie.kinopoiskId) } catch (e: Exception) {
+                        android.util.Log.w("MirrorsApi", "kinobox failed", e); emptyList()
+                    }
+                } else emptyList()
+                // 2) Alloha: iframe → озвучки
+                val kp = movie.kinopoiskId.takeIf { it > 0 }
+                val imdb = movie.imdbId.takeIf { it.isNotBlank() }
+                val iframeUrl = MirrorsApi.allohaIndex(kp, imdb)
+                mAlloha = iframeUrl?.let { try { MirrorsApi.parseIframe(it) } catch (e: Exception) {
+                    android.util.Log.w("MirrorsApi", "iframe parse failed", e); null } }
+                mTransId = null
+                mStreams = emptyList()
+                runOnUiThread {
+                    mirrorsBusy = false
+                    progress.visibility = View.GONE
+                    statusView.text = when {
+                        mAlloha != null -> "Зеркала: Alloha готов — ${mAlloha!!.translations.size} озвучек"
+                        mPlayers.isNotEmpty() -> "Зеркала: найдены ${mPlayers.joinToString { it.type }}, но Alloha не ответила"
+                        else -> "Зеркала: ничего не найдено для «${movie.title}»"
+                    }
+                    render(movie)
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("MirrorsApi", "loadMirrors failed", e)
+                runOnUiThread {
+                    mirrorsBusy = false
+                    progress.visibility = View.GONE
+                    statusView.text = "Зеркала: ошибка ${e.javaClass.simpleName}"
+                    render(movie)
+                }
+            }
+        }.start()
+    }
+
+    private fun loadFilmix() {
+        val movie = info ?: return
+        if (filmixBusy) return
+        filmixBusy = true
+        progress.visibility = View.VISIBLE
+        statusView.text = "Filmix: поиск «${movie.title}»..."
+        Thread {
+            if (isFinishing || isDestroyed) return@Thread
+            try {
+                var results = FilmixApi.search(movie.title)
+                android.util.Log.i("FilmixApi", "search '${movie.title}': ${results.size} results")
+                var best = FilmixApi.bestMatch(movie.title, results)
+                // Filmix ищет только кириллицей — пробуем реверс-транслит Rezka-заголовка
+                if (best == null && movie.title.any { it in 'a'..'z' || it in 'A'..'Z' }) {
+                    val ru = FilmixApi.translitToRu(movie.title)
+                    if (ru.isNotBlank() && ru != movie.title) {
+                        results = FilmixApi.search(ru)
+                        android.util.Log.i("FilmixApi", "search ru '$ru': ${results.size} results")
+                        best = FilmixApi.bestMatch(ru, results)
+                    }
+                }
+                if (best == null) {
+                    runOnUiThread {
+                        filmixBusy = false
+                        progress.visibility = View.GONE
+                        statusView.text = "Filmix: не найдено. Вернитесь на Rezka."
+                        render(movie)
+                    }
+                    return@Thread
+                }
+                fFilmixId = best.id
+                fIsSeries = best.section == 7
+                if (fIsSeries) {
+                    val names = FilmixApi.fetchSeriesTranslations(best.id)
+                    fTranslations = names.map { FilmixApi.MovieTranslation(it, emptyList()) }
+                    fTransIndex = names.indexOfFirst { it.contains("Кубик") || it.contains("Dublyazh") || it.contains("Дубляж") }.takeIf { it >= 0 } ?: 0
+                    fSeries = if (names.isNotEmpty()) FilmixApi.fetchSeriesEpisodes(best.id, names[fTransIndex]) else emptyList()
+                } else {
+                    fTranslations = FilmixApi.fetchMovie(best.id)
+                    fTransIndex = 0
+                }
+                if (isFinishing || isDestroyed) return@Thread
+                runOnUiThread {
+                    filmixBusy = false
+                    if (fTranslations.isEmpty()) {
+                        progress.visibility = View.GONE
+                        statusView.text = "Filmix: найдено «${best.title}» (${best.year}), но потоков нет."
+                        render(movie)
+                    } else {
+                        statusView.text = "Filmix: «${best.title}» (${best.year}) — источник готов"
+                        render(movie)
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("FilmixApi", "loadFilmix failed", e)
+                runOnUiThread {
+                    filmixBusy = false
+                    progress.visibility = View.GONE
+                    statusView.text = "Filmix: ошибка ${e.javaClass.simpleName}"
+                    render(movie)
+                }
+            }
+        }.start()
+    }
+
+    /** Прямой режим: Filmix-карточка из каталога, postId уже известен. */
+    private fun loadFilmixById(id: Int) {
+        if (filmixBusy) return
+        filmixBusy = true
+        progress.visibility = View.VISIBLE
+        statusView.text = "Filmix: загрузка #$id..."
+        Thread {
+            if (isFinishing || isDestroyed) return@Thread
+            try {
+                fFilmixId = id
+                fIsSeries = false
+                val tr = try { FilmixApi.fetchMovie(id) } catch (e: Exception) {
+                    android.util.Log.w("FilmixApi", "fetchMovie($id) failed: ${e.javaClass.simpleName}")
+                    emptyList()
+                }
+                if (tr.isNotEmpty()) {
+                    fTranslations = tr
+                    fTransIndex = 0
+                } else {
+                    val names = FilmixApi.fetchSeriesTranslations(id)
+                    if (names.isNotEmpty()) {
+                        fIsSeries = true
+                        fTranslations = names.map { FilmixApi.MovieTranslation(it, emptyList()) }
+                        fTransIndex = names.indexOfFirst { it.contains("Кубик") || it.contains("Дубляж") }.takeIf { it >= 0 } ?: 0
+                        fSeries = FilmixApi.fetchSeriesEpisodes(id, fTranslations[fTransIndex].name)
+                    }
+                }
+                val movie = info
+                if (movie == null) { filmixBusy = false; return@Thread }
+                info = movie.copy(isSeries = fIsSeries)
+                runOnUiThread {
+                    filmixBusy = false
+                    if (fTranslations.isEmpty()) {
+                        progress.visibility = View.GONE
+                        statusView.text = "Filmix: потоков нет для #$id"
+                        render(info!!)
+                    } else {
+                        statusView.text = "Filmix: источник готов (#$id)"
+                        render(info!!)
+                    }
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("FilmixApi", "loadFilmixById($id) failed", e)
+                runOnUiThread {
+                    filmixBusy = false
+                    progress.visibility = View.GONE
+                    statusView.text = "Filmix: ошибка ${e.javaClass.simpleName}"
+                    info?.let { render(it) }
+                }
+            }
+        }.start()
+    }
+
+    private fun loadFilmixSeries() {
+        if (filmixBusy || fTranslations.isEmpty() || fTransIndex >= fTranslations.size) return
+        filmixBusy = true
+        progress.visibility = View.VISIBLE
+        val name = fTranslations[fTransIndex].name
+        Thread {
+            try {
+                val eps = FilmixApi.fetchSeriesEpisodes(fFilmixId, name)
+                runOnUiThread {
+                    filmixBusy = false
+                    fSeries = eps
+                    progress.visibility = View.GONE
+                    statusView.text = "Filmix: $name — ${eps.size} серий"
+                    info?.let { render(it) }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    filmixBusy = false
+                    progress.visibility = View.GONE
+                    info?.let { render(it) }
+                }
+            }
+        }.start()
+    }
+
+    private fun onPlayClick() {
+        val movie = info ?: return
+        if (useMirrors) {
+            val iframe = mAlloha
+            if (iframe == null) { statusView.text = "Зеркала не загружены — переключитесь на источник «Зеркала» и подождите"; return }
+            if (mStreams.isEmpty()) {
+                statusView.text = "Зеркала: запрос потоков..."
+                playButton.isEnabled = false
+                Thread {
+                    try {
+                        val list = MirrorsApi.allohaStreams(iframe, mTransId)
+                        mStreams = list
+                        runOnUiThread {
+                            playButton.isEnabled = true
+                            statusView.text = if (list.isEmpty()) "Зеркала: потоков нет" else "Качества: " + list.joinToString(", ") { it.quality }
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.e("MirrorsApi", "allohaStreams failed", e)
+                        runOnUiThread { playButton.isEnabled = true; statusView.text = "Зеркала: ошибка ${e.javaClass.simpleName}" }
+                    }
+                }.start()
+                return
+            }
+            val payload = mStreams.joinToString("\n") { "${it.quality}|${it.url}" }
+            startActivity(Intent(this, PlayerActivity::class.java).apply {
+                putExtra("streams", payload)
+                putExtra("title", "${movie.title} [Зеркала]")
+                putExtra("movieKey", progressKey(movie))
+                putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+            })
+            return
+        }
+        if (useFilmix) {
+            val list = if (fIsSeries) {
+                fSeries.getOrNull(fEpisodeIndex)?.qualities ?: emptyList()
+            } else {
+                fTranslations.getOrNull(fTransIndex)?.qualities ?: emptyList()
+            }
+            if (list.isEmpty()) {
+                statusView.text = "Filmix: потоков нет. Переключитесь на Rezka."
+                return
+            }
+            // гостю Filmix полные только до 720p (1080p — превью) -> просим плеер 720p
+            val prefer = if (list.any { it.quality == "720p" }) "720p" else ""
+            val payload = list.joinToString("\n") { "${it.quality}|${it.url}" }
+            startActivity(Intent(this, PlayerActivity::class.java).apply {
+                putExtra("streams", payload)
+                putExtra("title", "${movie.title} [Filmix]")
+                putExtra("prefer", prefer)
+                putExtra("movieKey", progressKey(movie))
+                putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+            })
+            return
+        }
+        if (streams.isEmpty()) {
+            statusView.text = "Загрузка потоков..."
+            playButton.isEnabled = false
+            Thread {
+                try {
+                    val ep = currentEpisode
+                    val list = RezkaApi.fetchStreams(
+                        movie, currentTranslatorId,
+                        ep?.season ?: 0, ep?.number ?: 0
+                    )
+                    // T4 анти-заглушка: отсеиваем минутки (<5 мин) до открытия плеера.
+                    val filtered = StubCheck.filter(list)
+                    streams = filtered.kept
+                    runOnUiThread {
+                        playButton.isEnabled = true
+                        when {
+                            streams.isEmpty() && list.isNotEmpty() ->
+                                statusView.text = "⚠️ Стена/заглушка: вместо фильма пришёл клип ~1 мин. Попробуйте другое зеркало/озвучку/зеркало."
+                            streams.isEmpty() ->
+                                statusView.text = "Поток не найден (возможно, премиум-контент). Попробуйте другое зеркала/позже."
+                            filtered.stubbed > 0 ->
+                                statusView.text = "Качества: " + streams.joinToString(", ") { it.quality } + "  (заглушек отсеяно: ${filtered.stubbed})"
+                            else ->
+                                statusView.text = "Качества: " + streams.joinToString(", ") { it.quality }
+                        }
+                    }
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        playButton.isEnabled = true
+                        statusView.text = "Ошибка: ${e.message}"
+                    }
+                }
+            }.start()
+            return
+        }
+        val payload = streams.joinToString("\n") { "${it.quality}|${it.url}" }
+        startActivity(Intent(this, PlayerActivity::class.java).apply {
+            putExtra("streams", payload)
+            putExtra("title", movie.title)
+            putExtra("movieKey", progressKey(movie))
+            putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+        })
+    }
+
+    private fun progressKey(movie: MovieInfo) = "m:${movie.id}"
+
+    private fun updatePlayLabel(movie: MovieInfo) {
+        val pos = PlayerActivity.getPosition(this, progressKey(movie))
+        if (pos > 60_000) {
+            val dur = PlayerActivity.getDuration(this, progressKey(movie))
+            playButton.text = if (dur > 0) {
+                "▶  Продолжить ${fmtMs(pos)} / ${fmtMs(dur)}"
+            } else {
+                "▶  Продолжить с ${fmtMs(pos)}"
+            }
+        } else {
+            playButton.text = "▶  СМОТРЕТЬ"
+        }
+    }
+
+    private fun fmtMs(ms: Long): String {
+        val totalSec = ms / 1000
+        val h = totalSec / 3600
+        val m = (totalSec % 3600) / 60
+        val s = totalSec % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+    }
+}
