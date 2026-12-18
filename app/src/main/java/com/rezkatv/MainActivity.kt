@@ -58,6 +58,12 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(Ui.dp(34), Ui.dp(14), Ui.dp(34), Ui.dp(10))
+            // референсный .topbar: почти сплошная тёмная полоса (вертикальный градиент
+            // фона .97→.78) — верх не растворяется в засветках контентного фона
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xF7090B10.toInt(), 0xC7090B10.toInt())
+            )
         }
         val brand = TextView(this).apply {
             text = "C"
