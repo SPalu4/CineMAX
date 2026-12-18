@@ -32,6 +32,10 @@ object RezkaApi {
     var activeBase = BASE
         private set
 
+    /** premium_content из последнего ajax-ответа get_cdn_* — сигнал для StubCheck-классификации (T4.1). */
+    @Volatile
+    var lastAjaxPremium: Boolean = false
+
     private val cookies = HashMap<String, String>()
     private var sessionReady = false
 
@@ -606,7 +610,9 @@ object RezkaApi {
                 collectCookies(c)
                 val obj = JSONObject(resp)
                 val aMsg = obj.optString("message")
-                android.util.Log.i("RezkaTV", "ajax: success=${obj.optBoolean("success")} prem=${obj.optInt("premium_content")} msg=${aMsg.take(40)}")
+                val prem = obj.optInt("premium_content") == 1
+                lastAjaxPremium = prem
+                android.util.Log.i("RezkaTV", "ajax: success=${obj.optBoolean("success")} prem=$prem msg=${aMsg.take(40)}")
                 if (!obj.optBoolean("success")) {
                     if (aMsg.contains("сессии") && !reLogged) { reLogged = true; sessionReady = false; try { ensureSession() } catch (_: Throwable) {} }
                     continue

@@ -25,7 +25,28 @@ object StubCheck {
 
     data class Probe(val seconds: Long, val kind: String) // kind: "hls" | "mp4"
 
-    data class FilterResult(val kept: List<StreamQuality>, val checked: Int, val stubbed: Int)
+    /**
+     * Классификация результата (Advice Астры 18.12): вместо boolean «заглушка/не заглушка» —
+     * разные состояния. Длительность — только ОДИН из сигналов; премиум-флаг API и
+     * повторяемость URL усиливают уверенность.
+     */
+    enum class StreamStatus {
+        VALID_STREAM,      // длительность >= порога, открыт
+        PREMIUM_REQUIRED,  // API сказал premium_content=1 И/ИЛИ короткая заглушка
+        SHORT_CLIP,        // короткая длительность без премиум-признака — «подозрительно»
+        EMPTY_STREAM,      // API не отдал ни одного потока
+        NETWORK_ERROR,     // не сумели ни проверить, ни получить
+        UNVERIFIED         // длительность определить не удалось — поток оставлен с логом
+    }
+
+    data class FilterResult(
+        val kept: List<StreamQuality>,
+        val checked: Int,
+        val stubbed: Int,
+        val status: StreamStatus,
+        val allSameUrl: Boolean,
+        val detail: String
+    )
 
     /** Длительность потока в секундах; null = не удалось определить. */
     fun probe(url: String): Probe? {
@@ -56,30 +77,62 @@ object StubCheck {
     }
 
     /**
-     * Фильтр списка качеств. Заглушки (длительность < MIN_REAL_SECONDS) удаляются.
-     * Поток с неопределённой длительностью остаётся (unverified), но логируется.
+     * Фильтр списка качеств + классификация.
+     * Сигналы (Advice Астры): 1) premium_content из ajax-API — самый сильный;
+     * 2) суммарная длительность (#EXTINF / mvhd) — эвристика, не доказательство;
+     * 3) повторяемость: разные качества → один URL повышает вероятность заглушки.
+     * Блокируем: короткие и/или премиум-помеченные. UNVERIFIED оставляем (как раньше).
      */
-    fun filter(list: List<StreamQuality>): FilterResult {
-        if (list.isEmpty()) return FilterResult(list, 0, 0)
-        // Оптимизация: если все качества ведут на один URL (типичный признак заглушки)
-        // — достаточно проверить его один раз.
+    fun filter(list: List<StreamQuality>, ajaxPremium: Boolean = false): FilterResult {
+        if (list.isEmpty()) {
+            android.util.Log.w(TAG, "classify: EMPTY_STREAM")
+            return FilterResult(list, 0, 0, StreamStatus.EMPTY_STREAM, false, "пусто")
+        }
+        // Оптимизация: если все качества ведут на один URL — проверяем его один раз.
         val urls = list.map { it.url }.distinct()
+        val allSameUrl = list.size > 1 && urls.size == 1
         val cache = HashMap<String, Long?>()
-        for (u in urls) cache[u] = probe(u)?.seconds
+        val netFail = HashSet<String>()
+        for (u in urls) {
+            val p = probe(u)
+            if (p == null) netFail.add(u) else cache[u] = p.seconds
+        }
         val kept = ArrayList<StreamQuality>()
         var stubbed = 0
+        var netErr = 0
         for (s in list) {
-            val sec = cache[s.url]
-            if (sec != null && sec < MIN_REAL_SECONDS) {
-                stubbed++
-                android.util.Log.w(TAG, "STUB BLOCKED: ${s.quality} = ${sec}s (${urlHost(s.url)}) — не открываем")
-            } else {
-                if (sec == null) android.util.Log.i(TAG, "kept UNVERIFIED: ${s.quality} ${urlHost(s.url)}")
-                kept.add(s)
+            when {
+                netFail.contains(s.url) -> {
+                    netErr++
+                    android.util.Log.w(TAG, "kept UNVERIFIED (probe failed): ${s.quality} ${urlHost(s.url)}")
+                    kept.add(s) // сеть не дала проверить — не блокируем стену целиком
+                }
+                cache[s.url] != null && cache[s.url]!! < MIN_REAL_SECONDS -> {
+                    stubbed++
+                    val why = if (ajaxPremium) "PREMIUM_REQUIRED (ajax prem=1 + ${cache[s.url]}s)" else "SHORT_CLIP (${cache[s.url]}s)"
+                    android.util.Log.w(TAG, "STUB BLOCKED: ${s.quality} = $why — не открываем (${urlHost(s.url)})")
+                }
+                else -> {
+                    if (cache[s.url] == null) android.util.Log.i(TAG, "kept UNVERIFIED: ${s.quality} ${urlHost(s.url)}")
+                    kept.add(s)
+                }
             }
         }
-        android.util.Log.i(TAG, "filter: ${list.size} потоков, проверено URL: ${urls.size}, заглушек: $stubbed, оставлено: ${kept.size}")
-        return FilterResult(kept, list.size, stubbed)
+        val status = when {
+            kept.isEmpty() && stubbed > 0 && ajaxPremium -> StreamStatus.PREMIUM_REQUIRED
+            kept.isEmpty() && stubbed > 0 -> StreamStatus.SHORT_CLIP
+            kept.isEmpty() && netErr > 0 -> StreamStatus.NETWORK_ERROR
+            stubbed > 0 || (ajaxPremium && allSameUrl) -> StreamStatus.PREMIUM_REQUIRED
+            kept.isNotEmpty() && kept.all { cache[it.url] != null && cache[it.url]!! >= MIN_REAL_SECONDS } -> StreamStatus.VALID_STREAM
+            else -> StreamStatus.UNVERIFIED
+        }
+        val detail = buildString {
+            append("потоков=${list.size}, url=${urls.size}")
+            if (allSameUrl) append(", все=один URL")
+            append(", премиум-флаг=$ajaxPremium, заглушек=$stubbed, net=$netErr, оставлено=${kept.size}")
+        }
+        android.util.Log.i(TAG, "classify: $status — $detail")
+        return FilterResult(kept, list.size, stubbed, status, allSameUrl, detail)
     }
 
     private fun urlHost(u: String): String =

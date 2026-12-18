@@ -197,7 +197,8 @@ object Ui {
 
         fun bind(item: RezkaItem) {
             titleView.text = item.title
-            subView.text = "HD · filmix"
+            // Источник карточки — по хосту URL (Rezka-фолбэк 18.12)
+            subView.text = if (item.url.contains("filmix.")) "HD · filmix" else "HD · rezka"
             if (item.poster.isNotBlank()) {
                 if (tag != item.poster) {
                     tag = item.poster

@@ -250,8 +250,9 @@ class DetailActivity : Activity() {
                                 val list = RezkaApi.fetchStreams(movie, t, season, episode)
                                 if (list.isEmpty()) continue
                                 rawTotal += list.size
-                                val kept = StubCheck.filter(list).kept
-                                if (kept.isNotEmpty()) { found = kept; break }
+                                // Классификация (T4.1): премиум-флаг из ajax — сигнал №1
+                                val res = StubCheck.filter(list, RezkaApi.lastAjaxPremium)
+                                if (res.kept.isNotEmpty()) { found = res.kept; break }
                             } catch (e: Exception) {
                                 android.util.Log.w("RezkaTV", "ajax probe tid=$t: ${e.javaClass.simpleName}")
                             }
@@ -265,8 +266,13 @@ class DetailActivity : Activity() {
                                 progress.visibility = View.GONE
                             }
                         } else {
-                            android.util.Log.i("RezkaTV", "ajax probe: стримов нет (всего сырых: $rawTotal, вероятно стена/заглушки) -> Filmix fallback")
-                            runOnUiThread { onSourceToggle() }
+                            val verdict = if (RezkaApi.lastAjaxPremium)
+                                "премиум-заглушка (premium_content=1)" else "заглушка/стена"
+                            android.util.Log.i("RezkaTV", "ajax probe: стримов нет (всего сырых: $rawTotal, $verdict) -> Filmix fallback")
+                            runOnUiThread {
+                                statusView.text = "⚠️ Rezka: $verdict — Filmix fallback"
+                                onSourceToggle()
+                            }
                         }
                     }.start()
                 }
@@ -719,16 +725,20 @@ class DetailActivity : Activity() {
                         movie, currentTranslatorId,
                         ep?.season ?: 0, ep?.number ?: 0
                     )
-                    // T4 анти-заглушка: отсеиваем минутки (<5 мин) до открытия плеера.
-                    val filtered = StubCheck.filter(list)
+                    // T4.1 анти-заглушка: классификация (премиум-флаг + длительность + одинаковые URL).
+                    val filtered = StubCheck.filter(list, RezkaApi.lastAjaxPremium)
                     streams = filtered.kept
                     runOnUiThread {
                         playButton.isEnabled = true
                         when {
+                            streams.isEmpty() && filtered.status == StubCheck.StreamStatus.PREMIUM_REQUIRED ->
+                                statusView.text = "⚠️ Премиум-контент: Rezka отдаёт заглушку (premium_content=1). Требуется подписка или Filmix."
+                            streams.isEmpty() && filtered.status == StubCheck.StreamStatus.NETWORK_ERROR ->
+                                statusView.text = "⚠️ Сеть не дала проверить потоки (NETWORK_ERROR). Попробуйте позже."
                             streams.isEmpty() && list.isNotEmpty() ->
-                                statusView.text = "⚠️ Стена/заглушка: вместо фильма пришёл клип ~1 мин. Попробуйте другое зеркало/озвучку/зеркало."
+                                statusView.text = "⚠️ Стена/заглушка: вместо фильма пришёл клип. Попробуйте другое зеркало/озвучку."
                             streams.isEmpty() ->
-                                statusView.text = "Поток не найден (возможно, премиум-контент). Попробуйте другое зеркала/позже."
+                                statusView.text = "Поток не найден (EMPTY_STREAM). Попробуйте другое зеркало/позже."
                             filtered.stubbed > 0 ->
                                 statusView.text = "Качества: " + streams.joinToString(", ") { it.quality } + "  (заглушек отсеяно: ${filtered.stubbed})"
                             else ->

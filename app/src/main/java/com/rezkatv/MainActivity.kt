@@ -185,25 +185,74 @@ class MainActivity : Activity() {
         return null
     }
 
+    // Plan B (совет Астры 18.12): Rezka-категории как ЯВНЫЙ резервный источник.
+    // Пути проверены 18.12 с ПК (после anubis): каждый даёт ~36 карточек.
+    // «Новинки» отдельной страницы не имеют — отдаём главную (сортировка по свежим).
+    private fun rezkaPathFor(filmixPath: String): String = when (filmixPath) {
+        "film/boevik/" -> "/action/"
+        "film/drama/" -> "/drama/"
+        "film/fantastiks/" -> "/fantasy/"
+        "film/komedia/" -> "/comedy/"
+        "seria/" -> "/series/"
+        "film/animes/" -> "/animation/"
+        else -> ""
+    }
+
     private fun loadSingle(title: String, path: String) {
         progress.visibility = View.VISIBLE
         Thread {
+            // 1) Основной источник — Filmix. Ошибку НЕ маскируем: фиксируем и показываем в фолбэке.
+            var filmixErr: Throwable? = null
+            var items: List<RezkaItem>? = null
+            var source = "Filmix"
             try {
-                val items = FilmixApi.fetchCategory(path)
-                android.util.Log.i("FilmixApi", "loaded '$title': ${items.size} items")
-                val row = buildRow(title, items, count = "${items.size} из ${items.size}")
-                runOnUiThread {
-                    contentCol.removeAllViews()
-                    contentCol.addView(row)
-                    progress.visibility = View.GONE
-                    contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
-                }
+                val it = FilmixApi.fetchCategory(path)
+                if (it.isNotEmpty()) items = it
+                else filmixErr = IllegalStateException("пустой каталог")
             } catch (e: Throwable) {
-                android.util.Log.e("RezkaTV", "category '$path' failed", e)
-                runOnUiThread {
-                    progress.visibility = View.GONE
-                    contentCol.removeAllViews()
-                    contentCol.addView(emptyState("Не удалось загрузить «$title» — проверьте сеть"))
+                filmixErr = e
+                android.util.Log.w("RezkaTV", "Filmix category '$path' failed: ${e.javaClass.simpleName} (${e.message?.take(60)})")
+            }
+            // 2) Явный резерв — Rezka-каталог (1 попытка, без циклов ретраев —Advice Астры).
+            var rezkaErr: Throwable? = null
+            if (items == null) {
+                try {
+                    val it = RezkaApi.fetchCategory(rezkaPathFor(path))
+                    if (it.isNotEmpty()) {
+                        items = it
+                        source = "Rezka"
+                        android.util.Log.i("RezkaTV", " Rezka-fallback '$title' (${rezkaPathFor(path)}): ${it.size} items")
+                    } else rezkaErr = IllegalStateException("пустой каталог")
+                } catch (e: Throwable) {
+                    rezkaErr = e
+                    android.util.Log.w("RezkaTV", "Rezka-fallback '$path' failed: ${e.javaClass.simpleName} (${e.message?.take(60)})")
+                }
+            }
+            val finalItems = items
+            val src = source
+            val fErr = filmixErr
+            val rErr = rezkaErr
+            runOnUiThread {
+                progress.visibility = View.GONE
+                contentCol.removeAllViews()
+                if (finalItems != null) {
+                    // Прозрачность источника: чип «Rezka» в счётчике + примечание об ошибке Filmix
+                    val suffix = if (src == "Rezka") " · Rezka" else ""
+                    val row = buildRow(title, finalItems, count = "${finalItems.size}$suffix")
+                    if (src == "Rezka" && fErr != null) {
+                        row.addView(TextView(this).apply {
+                            text = "Filmix недоступен (${fErr.javaClass.simpleName}) — показан резервный каталог Rezka"
+                            setTextColor(Ui.MUTED); textSize = 11f
+                            setPadding(Ui.dp(8), Ui.dp(2), 0, 0)
+                        })
+                    }
+                    contentCol.addView(row)
+                    contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
+                } else {
+                    android.util.Log.e("RezkaTV", "category '$path' failed both sources")
+                    contentCol.addView(emptyState(
+                        "Не удалось загрузить «$title»\nFilmix: ${fErr?.javaClass?.simpleName ?: "?"}"
+                            + (rErr?.let { " · Rezka: ${rErr.javaClass.simpleName}" } ?: "")))
                 }
             }
         }.start()

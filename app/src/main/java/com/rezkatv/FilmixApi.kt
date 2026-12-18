@@ -399,6 +399,10 @@ object FilmixApi {
                     http.newCall(req).execute().use { resp ->
                         val code = resp.code
                         if (code != 200) android.util.Log.i("FilmixApi", "HTTP $code: $mUrl")
+                        // Фиксация (Advice Астры 18.12): 403/503 на CF — это ОТКАЗ НА HTTP-УРОВНЕ,
+                        // handshake при этом прошёл. Не смешивать с TLS-блокировкой в diagnose.
+                        if (code == 403 || code == 503) android.util.Log.w("FilmixApi",
+                            "HTTP $code — CF edge rejected at HTTP level (TLS handshake OK, не проблема ClientHello): $mUrl")
                         if (code == 503 || code == 429) { Thread.sleep(2000L + attempt * 2000L); return@repeat }
                         val text = resp.body?.string() ?: ""
                         collectCookies(resp)
