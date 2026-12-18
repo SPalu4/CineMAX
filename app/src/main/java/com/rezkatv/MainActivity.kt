@@ -562,13 +562,13 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             paint.style = android.graphics.Paint.Style.FILL
             paint.color = Ui.ACCENT
             val cy = h / 2f
-            val radius = (cy - Ui.dp(3).toFloat()) / 0.5f // sin30°=0.5: концы у верх/низ падинга
-            val cx = Ui.dp(1).toFloat() + radius
+            val radius = (cy - Ui.dp(3).toFloat()) / 0.643f // sin40°: концы дуги у верх/низ падинга (sweep 80°)
+            val cx = Ui.dp(1).toFloat() + radius + Ui.dp(2).toFloat() // внешняя точка серпа на 1dp внутри левого края — иначе обрубается клипом вью
             val wMax = Ui.dp(4).toFloat()
             val path = android.graphics.Path()
             val steps = 24
             for (i in 0..steps) { // внешняя кромка: сверху вниз по дуге
-                val a = Math.PI * (150.0 + 60.0 * i / steps) / 180.0
+                val a = Math.PI * (140.0 + 80.0 * i / steps) / 180.0
                 val w = (wMax * Math.sin(Math.PI * i / steps)) / 2f
                 val rr = radius + w
                 val x = (cx + rr * Math.cos(a)).toFloat()
@@ -576,7 +576,7 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
             for (i in steps downTo 0) { // внутренняя кромка: обратно
-                val a = Math.PI * (150.0 + 60.0 * i / steps) / 180.0
+                val a = Math.PI * (140.0 + 80.0 * i / steps) / 180.0
                 val w = (wMax * Math.sin(Math.PI * i / steps)) / 2f
                 val rr = radius - w
                 path.lineTo((cx + rr * Math.cos(a)).toFloat(), (cy + rr * Math.sin(a)).toFloat())
