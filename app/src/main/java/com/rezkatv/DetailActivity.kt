@@ -298,6 +298,22 @@ class DetailActivity : Activity() {
         }.start()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // T10 (Astra): ошибка воспроизведения в PlayerActivity -> сброс stream-cache;
+        // следующий «Смотреть» делает один свежий ajax-запрос (без зацикливания).
+        if (PlayerActivity.lastPlaybackError) {
+            PlayerActivity.lastPlaybackError = false
+            val m = info
+            if (m != null && !useFilmix && !useMirrors) {
+                android.util.Log.i("RezkaTV", "playback error -> streams invalidated for id=${m.id}, fresh ajax на следующий «Смотреть»")
+                RezkaApi.invalidateStreams(m.id)
+                streams = emptyList()
+                statusView.text = "Ошибка воспроизведения: потоки сброшены. Нажмите «Смотреть» — будет один свежий запрос."
+            }
+        }
+    }
+
     private fun makeHLine(label: String): LinearLayout {
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL

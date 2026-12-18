@@ -18,6 +18,11 @@ class PlayerActivity : Activity() {
         private const val PREFS = "progress"
         private const val TAIL_SECONDS = 60
 
+        /** T10 (Astra): последнее воспроизведение закончилось ошибкой — DetailActivity при
+         *  возврате сбрасывает stream-cache, следующий «Смотреть» делает ОДИН свежий ajax (без цикла). */
+        @Volatile
+        var lastPlaybackError = false
+
         fun savePosition(context: Context, movieKey: String, positionMs: Long, durationMs: Long) {
             if (movieKey.isEmpty() || positionMs <= 0 || durationMs <= 0) return
             val e = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -69,11 +74,13 @@ class PlayerActivity : Activity() {
             p.addListener(object : Player.Listener {
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                     android.util.Log.e("RezkaTV", "player error: ${error.errorCode} ${error.message}", error)
+                    lastPlaybackError = true
                     // DIAG: что реально вернул сервер по URL потока (HTML вместо видео?)
                     try {
                         val uri = player?.currentMediaItem?.localConfiguration?.uri
                         if (uri != null) {
-                            android.util.Log.e("RezkaTV", "failed URL: $uri")
+                            // Astra: подписанные URL целиком не логируем — хост + длина.
+                            android.util.Log.e("RezkaTV", "failed URL host=${android.net.Uri.parse(uri.toString()).host} len=${uri.toString().length}")
                             Thread {
                                 try {
                                     val c = java.net.URL(uri.toString()).openConnection() as java.net.HttpURLConnection

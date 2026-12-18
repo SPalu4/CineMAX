@@ -178,3 +178,24 @@ player test on accessible stream, back-navigation to detail screen.
 - "on playback error: one fresh-link request, no retry loop" — needs PlayerActivity error hook
   + cache invalidation callback from player to RezkaApi (currently player failures don't
   invalidate the stream cache).
+
+## UPDATE #6 — T10 implemented + anonymous-ajax matrix probe (2026-12-18)
+
+### T10 (code)
+- PlayerActivity.lastPlaybackError flag set in onPlayerError; failed-URL log now host+length only.
+- RezkaApi.invalidateStreams(postId): drops streamCache + host signatures for the movie.
+- DetailActivity.onResume: if flag -> invalidate + clear streams + status "нажмите «Смотреть» —
+  один свежий запрос"; next play does exactly ONE fresh ajax (no loop). build95, installed on stick.
+
+### Unofficial matrix probe (PC, stick_tests_1218/matrix_probe2.py)
+- Method: confirmed app ajax format (POST /ajax/get_cdn_series/, same fields), NO card HTML needed.
+- urllib (python TLS fingerprint): HTTP 405 on every POST -> WAF rejects the fingerprint at HTTP level.
+- tls-client chrome_124 (proven-allowed fingerprint): home 200, ajax 200 x200 combos
+  (20 catalog ids x 10 tids incl. known 672/111/238/18/59/62/63) — ALL returned success=false
+  with EMPTY premium_content in an ANONYMOUS session (no cookies set by the site).
+- Contrast with stick (logged-in session Mtv2026@Rezka, no premium): same ajax -> success=true,
+  premium_content=1, 60s stub. => wall signal is bound to the SESSION/ACCOUNT state, not only IP:
+  anonymous gets hard success=false; non-premium login gets success=true + prem=1 stub.
+- Implication for TTL measurement without premium: a non-premium account cannot get prem=0 via
+  ajax for premium titles; prem=0 titles would need a title that is free for the account
+  (unknown set — catalog HTML is walled, so free-title discovery via cards is blocked on this IP).

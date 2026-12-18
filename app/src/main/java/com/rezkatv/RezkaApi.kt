@@ -57,6 +57,14 @@ object RezkaApi {
 
     fun isBadTid(postId: Long, tid: Int): Boolean = badTids[postId]?.contains(tid) == true
 
+    /** T10 (Astra): после ошибки воспроизведения сбрасываем кэш/подписи хостов фильма —
+     *  следующий «Смотреть» получает ОДИН свежий ajax-ответ, повторных петель нет. */
+    fun invalidateStreams(postId: Long) {
+        streamCache.keys.removeIf { it.startsWith("$postId|") }
+        lastHostSignatures.keys.removeIf { it.startsWith("$postId|") }
+        android.util.Log.i("RezkaTV", "streams invalidated for id=$postId (playback error)")
+    }
+
     private val cookies = HashMap<String, String>()
     private var sessionReady = false
 
