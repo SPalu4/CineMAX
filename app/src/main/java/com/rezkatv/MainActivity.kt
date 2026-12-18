@@ -174,6 +174,7 @@ class MainActivity : Activity() {
                 textSize = 13f
                 isFocusable = true
                 isActive = active
+                typeface = if (active) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
                 // референс: обычный текст приглушённый, активный/в фокусе — белый
                 setTextColor(android.content.res.ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(0)),
@@ -523,11 +524,11 @@ class MainActivity : Activity() {
 }
 
 /**
- * Элемент сайдбара «Библиотека» — по референсу MAXimaTOR-TV-v3.html:
- *  · активная категория — светлая пилюля + лаймовая полоса слева у края
- *    (в референсе: box-shadow: inset 2px 0 var(--accent));
- *  · категория в фокусе — яркое кольцо с отступом (референс: button:focus
- *    outline 3px solid accent, offset 2px) — D-pad-перемещение видно всегда;
+ * Элемент сайдбара «Библиотека» — по референсу MAXimaTOR-TV-v3 (скрин пользователя 18.12):
+ *  · активная категория — пилюля + аккуратная ЛАЙМОВАЯ ДУГООБРАЗНАЯ полоса у левого
+ *    края ( arcs дуги большой окружности, 60°, скруглённые концы);
+ *  · категория под курсором D-pad (не активная) — пилюля + белый жирный текст,
+ *    БЕЗ полоски и БЕЗ кольца (ровно как в референсе: при перемещении полоски не видно);
  *  · системный дефолтный хайлайт фокуса отключён (рисовали бы свой).
  */
 private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
@@ -535,29 +536,37 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
     private val r = android.graphics.RectF()
 
-    init { defaultFocusHighlightEnabled = false }
+    init {
+        defaultFocusHighlightEnabled = false
+        // референс: активная/под курсором — белый жирный текст, остальные — приглушённый
+        setOnFocusChangeListener { _, has ->
+            typeface = if (has || isActive) android.graphics.Typeface.DEFAULT_BOLD else android.graphics.Typeface.DEFAULT
+        }
+    }
 
     override fun onDraw(canvas: android.graphics.Canvas) {
-        val rad = Ui.dp(10).toFloat()
-        if (isActive) {
+        val rad = Ui.dp(12).toFloat()
+        val w = width.toFloat()
+        val h = height.toFloat()
+        // пилюля: у активной и у категории под курсором (в референсе пилюля одинаковая)
+        if (isActive || isFocused) {
             paint.style = android.graphics.Paint.Style.FILL
-            paint.color = 0x14FFFFFF
-            r.set(0f, 0f, width.toFloat(), height.toFloat())
+            paint.color = 0x1AFFFFFF
+            r.set(0f, 0f, w, h)
             canvas.drawRoundRect(r, rad, rad, paint)
-            paint.color = Ui.ACCENT
-            val bw = Ui.dp(3).toFloat()
-            r.set(0f, Ui.dp(4).toFloat(), bw, height - Ui.dp(4).toFloat())
-            canvas.drawRoundRect(r, bw, bw, paint)
         }
-        if (isFocused) {
-            // кольцо рисуем ВНУТРИ границ вью (offset 2dp наружу обрезался клипом вью —
-            // видны были только дуги углов), поэтому сажаем его в pill-край
+        if (isActive) {
+            // лайм-дуга у левого края: дуга 60° окружности с центром правее —
+            // «(»-образная аккуратная полоска со скруглёнными концами
             paint.style = android.graphics.Paint.Style.STROKE
             paint.strokeWidth = Ui.dp(3).toFloat()
-            paint.color = Ui.FOCUS
-            val in1 = (Ui.dp(3) / 2).toFloat()
-            r.set(in1, in1, width - in1, height - in1)
-            canvas.drawRoundRect(r, rad, rad, paint)
+            paint.strokeCap = android.graphics.Paint.Cap.ROUND
+            paint.color = Ui.ACCENT
+            val cy = h / 2f
+            val radius = (cy - Ui.dp(3).toFloat()) / 0.5f // sin30°=0.5: концы дуги у верх/низ падинга
+            val cx = Ui.dp(1).toFloat() + radius
+            r.set(cx - radius, cy - radius, cx + radius, cy + radius)
+            canvas.drawArc(r, 150f, 60f, false, paint)
         }
         super.onDraw(canvas)
     }
