@@ -1,0 +1,366 @@
+package com.rezkatv
+
+import android.graphics.Typeface
+import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.app.Activity
+import android.app.AlertDialog
+
+class MainActivity : Activity() {
+
+    private lateinit var contentCol: LinearLayout
+    private lateinit var progress: ProgressBar
+    private lateinit var sideList: LinearLayout
+    private var activeChip = "Все фильмы"
+
+    // пути — категории filmix.gg (премиум-стена Rezka отдаёт одну и ту же
+    // страницу для всех путей, поэтому каталог берём с Filmix)
+    private val categories = listOf(
+        "Все фильмы" to "",
+        "Новинки" to "premiere/",
+        "Боевики" to "film/boevik/",
+        "Драмы" to "film/drama/",
+        "Фантастика" to "film/fantastiks/",
+        "Комедии" to "film/komedia/",
+        "Сериалы" to "seria/",
+        "Аниме" to "film/animes/"
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        SecureCredentials.initialize(applicationContext)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = Ui.background()
+        }
+
+        // ----- Верхняя панель -----
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(Ui.dp(34), Ui.dp(14), Ui.dp(34), Ui.dp(10))
+        }
+        val brand = TextView(this).apply {
+            text = "C"
+            setTextColor(Ui.ACCENT_DARK)
+            textSize = 15f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            background = Ui.rounded(Ui.ACCENT, 9)
+            layoutParams = LinearLayout.LayoutParams(Ui.dp(30), Ui.dp(30))
+        }
+        val logo = TextView(this).apply {
+            val full = "CineMAX"
+            val sp = SpannableString(full)
+            sp.setSpan(ForegroundColorSpan(Ui.ACCENT), full.length - 3, full.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            text = sp
+            setTextColor(Ui.TEXT)
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(Ui.dp(10), 0, 0, 0)
+        }
+        topBar.addView(brand)
+        topBar.addView(logo)
+        val spacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
+        topBar.addView(spacer)
+        val searchBox = TextView(this).apply {
+            text = "⌕  Найти фильм…"
+            setTextColor(Ui.MUTED)
+            textSize = 12f
+            gravity = Gravity.CENTER_VERTICAL
+            isFocusable = true
+            background = Ui.rounded(0x0BFFFFFF, 12, Ui.STROKE, 1)
+            setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9))
+            setOnClickListener { showSearchDialog() }
+        }
+        topBar.addView(searchBox)
+        val settingsButton = Ui.makeChip(this, "⚙ Настройки")
+        settingsButton.contentDescription = "Настройки учётных записей"
+        settingsButton.setOnClickListener { showCredentialsSettings() }
+        val settingsLp = LinearLayout.LayoutParams(-2, -2).also { it.marginStart = Ui.dp(12) }
+        topBar.addView(settingsButton, settingsLp)
+        root.addView(topBar)
+
+        // ----- Библиотека слева + контент справа -----
+        val main = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+
+        val sideScroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(Ui.dp(210), LinearLayout.LayoutParams.MATCH_PARENT)
+        }
+        sideList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(Ui.dp(34), Ui.dp(6), Ui.dp(12), Ui.dp(10))
+        }
+        sideScroll.addView(sideList)
+        main.addView(sideScroll)
+        renderSidebar()
+
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+        }
+        contentCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(Ui.dp(10), 0, Ui.dp(34), Ui.dp(24))
+        }
+        scroll.addView(contentCol)
+        main.addView(scroll)
+        root.addView(main)
+
+        val overlay = FrameLayout(this)
+        overlay.addView(root)
+        // 18.12 (T6): дефолтный спиннер на стике растягивался на весь экран —
+        // фиксируем компактный размер 56dp по центру оверлея.
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyle).apply {
+            visibility = View.VISIBLE
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT)
+            layoutParams = FrameLayout.LayoutParams(Ui.dp(56), Ui.dp(56), android.view.Gravity.CENTER)
+        }
+        overlay.addView(progress)
+        setContentView(overlay)
+
+        loadSingle(categories[0].first, categories[0].second)
+    }
+
+    private fun renderSidebar() {
+        sideList.removeAllViews()
+        val label = TextView(this).apply {
+            text = "БИБЛИОТЕКА"
+            setTextColor(Ui.MUTED)
+            textSize = 10f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(Ui.dp(10), Ui.dp(6), 0, Ui.dp(10))
+        }
+        sideList.addView(label)
+        for ((name, _) in categories) {
+            val item = TextView(this).apply {
+                text = name
+                textSize = 13f
+                isFocusable = true
+                val isActive = name == activeChip
+                setTextColor(if (isActive) Ui.ACCENT_DARK else Ui.TEXT)
+                background = if (isActive) Ui.rounded(Ui.ACCENT, 10) else Ui.rounded(0, 10)
+                setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(12), Ui.dp(9))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).also { it.bottomMargin = Ui.dp(4) }
+                setOnClickListener { onChipClick(name) }
+            }
+            sideList.addView(item)
+        }
+    }
+
+    private fun onChipClick(name: String) {
+        activeChip = name
+        renderSidebar()
+        val cat = categories.firstOrNull { it.first == name } ?: return
+        loadSingle(cat.first, cat.second)
+    }
+
+    private fun firstFocusableIn(v: View): View? {
+        if (v is Ui.PosterCard) return v
+        if (v is android.view.ViewGroup) {
+            for (i in 0 until v.childCount) {
+                firstFocusableIn(v.getChildAt(i))?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun loadSingle(title: String, path: String) {
+        progress.visibility = View.VISIBLE
+        Thread {
+            try {
+                val items = FilmixApi.fetchCategory(path)
+                android.util.Log.i("FilmixApi", "loaded '$title': ${items.size} items")
+                val row = buildRow(title, items, count = "${items.size} из ${items.size}")
+                runOnUiThread {
+                    contentCol.removeAllViews()
+                    contentCol.addView(row)
+                    progress.visibility = View.GONE
+                    contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
+                }
+            } catch (e: Throwable) {
+                android.util.Log.e("RezkaTV", "category '$path' failed", e)
+                runOnUiThread {
+                    progress.visibility = View.GONE
+                    contentCol.removeAllViews()
+                    contentCol.addView(emptyState("Не удалось загрузить «$title» — проверьте сеть"))
+                }
+            }
+        }.start()
+    }
+
+    private fun emptyState(text: String): TextView {
+        return TextView(this).apply {
+            this.text = text
+            setTextColor(Ui.MUTED)
+            textSize = 13f
+            setPadding(Ui.dp(8), Ui.dp(30), 0, 0)
+        }
+    }
+
+    private fun buildRow(title: String, items: List<RezkaItem>, count: String? = null): LinearLayout {
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, Ui.dp(10), 0, 0)
+        }
+        col.addView(Ui.sectionHead(this, title, count ?: "${items.size}"))
+        // 18.12: плитка по 4 карточки в ряд + вертикальный скролл (внешний ScrollView),
+        // вместо горизонтального rail'а — так удобнее на D-pad и соответствует макету.
+        val grid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(Ui.dp(4), Ui.dp(5), Ui.dp(4), Ui.dp(12))
+        }
+        for (rowItems in items.chunked(4)) {
+            val rail = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).also { it.bottomMargin = Ui.dp(16) }
+            }
+            for (item in rowItems) {
+                val card = Ui.PosterCard(this).apply {
+                    bind(item)
+                    setOnClickListener { openDetail(item) }
+                    val lp = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    lp.marginEnd = Ui.dp(14)
+                    layoutParams = lp
+                }
+                rail.addView(card)
+            }
+            grid.addView(rail)
+        }
+        col.addView(grid)
+        return col
+    }
+
+    private fun openDetail(item: RezkaItem) {
+        startActivity(android.content.Intent(this, DetailActivity::class.java).apply {
+            putExtra("url", item.url)
+            if (item.url.contains("filmix.")) {
+                putExtra("f_direct", true)
+                putExtra("f_title", item.title)
+                putExtra("f_poster", item.poster)
+            }
+        })
+    }
+
+    // ---------- Поиск ----------
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_SEARCH && event.action == KeyEvent.ACTION_DOWN) {
+            showSearchDialog()
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun showCredentialsSettings() {
+        fun editService(service: String, label: String) {
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(Ui.dp(20), Ui.dp(8), Ui.dp(20), Ui.dp(8))
+            }
+            val login = EditText(this).apply {
+                hint = "$label — логин"
+                setSingleLine(true)
+                setText(SecureCredentials.login(service))
+                isFocusable = true
+            }
+            val password = EditText(this).apply {
+                hint = "$label — пароль"
+                setSingleLine(true)
+                // inputType ПОСЛЕ setSingleLine: setSingleLine(true) сбрасывает тип ввода, и маска пароля слетает
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
+                setText(SecureCredentials.password(service))
+                isFocusable = true
+            }
+            box.addView(login)
+            box.addView(password)
+            AlertDialog.Builder(this).setTitle("Учётная запись $label").setView(box)
+                .setPositiveButton("Сохранить") { _, _ ->
+                    SecureCredentials.save(service, login.text.toString().trim(), password.text.toString())
+                    if (service == "filmix") FilmixApi.clearAuthentication()
+                }
+                .setNeutralButton("Удалить") { _, _ ->
+                    SecureCredentials.save(service, "", "")
+                    if (service == "filmix") FilmixApi.clearAuthentication()
+                }
+                .setNegativeButton("Отмена", null).show()
+        }
+        AlertDialog.Builder(this).setTitle("CineMAX — настройки")
+            .setItems(arrayOf("Учётная запись Filmix", "Учётная запись Rezka", "Готово")) { _, which ->
+                when (which) {
+                    0 -> editService("filmix", "Filmix")
+                    1 -> editService("rezka", "Rezka")
+                }
+            }.show()
+    }
+
+    private fun showSearchDialog() {
+        val input = EditText(this)
+        input.hint = "Название фильма…"
+        input.setTextColor(Ui.TEXT)
+        input.setHintTextColor(Ui.MUTED)
+        AlertDialog.Builder(this)
+            .setTitle("Поиск")
+            .setView(input)
+            .setPositiveButton("Найти") { _, _ ->
+                val q = input.text.toString().trim()
+                if (q.isNotEmpty()) doSearch(q)
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun doSearch(query: String) {
+        progress.visibility = View.VISIBLE
+        Thread {
+            var items: List<RezkaItem> = emptyList()
+            try { items = RezkaApi.search(query) } catch (e: Exception) {
+                android.util.Log.w("RezkaTV", "rezka search failed: ${e.javaClass.simpleName}")
+            }
+            if (items.isEmpty()) {
+                // Rezka-стенка не ищет — фолбэк на Filmix (sphinx)
+                try {
+                    items = FilmixApi.search(query).map { RezkaItem(it.title, it.url, "") }
+                    android.util.Log.i("FilmixApi", "fallback search '$query': ${items.size}")
+                } catch (e: Exception) {
+                    android.util.Log.w("FilmixApi", "filmix search failed: ${e.javaClass.simpleName}")
+                }
+            }
+            val result = items
+            runOnUiThread {
+                contentCol.removeAllViews()
+                if (result.isNotEmpty()) {
+                    contentCol.addView(buildRow("Результаты: $query", result))
+                    contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
+                } else {
+                    contentCol.addView(emptyState("Ничего не найдено по запросу «$query»"))
+                }
+                progress.visibility = View.GONE
+            }
+        }.start()
+    }
+}

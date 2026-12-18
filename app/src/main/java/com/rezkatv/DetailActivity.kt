@@ -189,13 +189,11 @@ class DetailActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
             ),
         )
-        progress = ProgressBar(this)
+        // 18.12 (T6): компактный спиннер 56dp вместо wrap_content (на стике дефолтный растягивался).
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyle)
         progress.visibility = View.VISIBLE
-        val progressLp = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER,
-        )
+        progress.indeterminateTintList = android.content.res.ColorStateList.valueOf(Ui.ACCENT)
+        val progressLp = FrameLayout.LayoutParams(Ui.dp(56), Ui.dp(56), Gravity.CENTER)
         progressLp.gravity = Gravity.CENTER
         overlay.addView(progress, progressLp)
         setContentView(overlay)
