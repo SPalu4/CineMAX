@@ -1,0 +1,690 @@
+package com.rezkatv
+
+import org.json.JSONObject
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import java.net.URL
+import java.net.URLEncoder
+import java.util.zip.GZIPInputStream
+
+/**
+ * Filmix — независимый источник (не стена HDrezka).
+ * Пайплайн (выверен живьём 17.12.2026, порт filmix_client.py, 100% на 6 прогонах):
+ *  1. POST /engine/ajax/sphinx_search.php   — поиск {story,q} -> <article data-id + href>
+ *  2. GET  {page_url}                        — warm-up (страница сама ставит куки)
+ *  3. POST /api/movies/player-data (post_id, showfull=true, Referer=page_url)
+ *     -> message.translations.video: { "Имя перевода": "#2..." | [части] }
+ *  4. декодировать #2: 5 фикс. base64-мусорных чанков, МОГУТ БЫТЬ РАЗРЕЗАНЫ (2-3 way),
+ *     раскладка рандомизируется сервером на КАЖДЫЙ запрос -> best-of-3 попыток.
+ *     Декодер: longest-fragment удаление + resilience (сироты 1-2 chars) + fallback.
+ *  5. фильм: "[480p]url,[720p]url,..." или http-манифест; сериал: http .txt манифест
+ *     -> GET -> декод (#2) -> JSON плейлист (сезоны->folder->file).
+ * Логин DLE — fallback, если сессия не греется.
+ */
+object FilmixApi {
+
+    // OkHttp вместо HttpURLConnection: Conscrypt+ALPN проходят TLS-фильтрацию Cloudflare,
+    // тогда как стек HttpURLConnection на stick получал "Connection closed by peer" (17.12).
+    private val http: OkHttpClient by lazy {
+        // Имитируем JA3-отпечаток Chrome >= 100 для обхода Cloudflare на Android 9
+        val chromeSpecs = listOf(
+            okhttp3.ConnectionSpec.Builder(okhttp3.ConnectionSpec.MODERN_TLS)
+                .cipherSuites(
+                    // TLS 1.3 (Conscrypt на A9)
+                    okhttp3.CipherSuite.TLS_AES_128_GCM_SHA256,
+                    okhttp3.CipherSuite.TLS_AES_256_GCM_SHA384,
+                    okhttp3.CipherSuite.TLS_CHACHA20_POLY1305_SHA256,
+                    // TLS 1.2 — порядок как у Chrome
+                    okhttp3.CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+                    okhttp3.CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+                    okhttp3.CipherSuite.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+                    okhttp3.CipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+                    okhttp3.CipherSuite.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+                    okhttp3.CipherSuite.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256
+                )
+                .tlsVersions(
+                    okhttp3.TlsVersion.TLS_1_3,
+                    okhttp3.TlsVersion.TLS_1_2
+                )
+                .supportsTlsExtensions(true) // ALPN h2 обязательно
+                .build(),
+            okhttp3.ConnectionSpec.CLEARTEXT
+        )
+        // uTLS-сокет-фабрика: полный Chrome ClientHello (Go+gomobile) вместо
+        // «полу-Chrome» Conscrypt — CF на filmix.gg рубит handshake по JA3-расширениям.
+        // Проверено 18.12: с того же IP uTLS(chrome) проходит, Conscrypt — «Connection closed by peer».
+        val uTlsFactory = UTlsSocketFactory()
+        OkHttpClient.Builder()
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .connectionSpecs(chromeSpecs)
+            .socketFactory(uTlsFactory)
+            .sslSocketFactory(UTlsSslSocketFactory(uTlsFactory), uTlsFactory)
+            .build()
+    }
+
+    private fun reqBuilder(url: String, referer: String? = null, extra: Map<String, String> = emptyMap()): Request.Builder {
+        val b = Request.Builder().url(toProxy(url))
+            .header("User-Agent", UA)
+            .header("Accept", "*/*")
+            .header("Accept-Language", "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7")
+        if (cookies.isNotEmpty())
+            b.header("Cookie", cookies.entries.joinToString("; ") { "${it.key}=${it.value}" })
+        if (referer != null) b.header("Referer", referer)
+        for ((k, v) in extra) b.header(k, v)
+        return b
+    }
+
+    private fun collectCookies(resp: Response) {
+        for ((name, values) in resp.headers.toMultimap()) {
+            if (!name.equals("set-cookie", true)) continue
+            for (v in values) {
+                val kv = v.split(";")[0].trim()
+                val idx = kv.indexOf('=')
+                if (idx > 0) cookies[kv.substring(0, idx)] = kv.substring(idx + 1)
+            }
+        }
+    }
+    private const val UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+    private const val BASE = "https://filmix.gg"
+
+    // === ЛОКАЛЬНЫЙ ПРОКСИ (вариант 3 из отчёта Астры) ===
+    // Стик (Android 9) не проходит TLS-отпечаток Cloudflare на filmix,
+    // а ПК в той же сети качает сайт без проблем. Все запросы filmix
+    // идут через прокси на ПК (HTTP по LAN), он делает современные HTTPS-запросы.
+    // Для отключения: USE_PROXY = false (или прокси недоступен -> 502 -> фолбэк на зеркала).
+    private const val PROXY_BASE = "http://192.168.50.36:8787/filmix"
+    private const val USE_PROXY = false
+    private fun toProxy(url: String): String =
+        if (USE_PROXY && url.startsWith(BASE)) PROXY_BASE + url.removePrefix(BASE) else url
+
+    // CDN постеров (thumbs.filmix.*) тоже за Cloudflare — 18.12: тот же сетевой блок,
+    // поэтому гоняем и картинки через прокси на ПК (/thumbs -> https://thumbs.filmix.gg).
+    private const val PROXY_THUMBS = "http://192.168.50.36:8787/thumbs"
+    fun proxyPoster(url: String): String =
+        if (USE_PROXY && url.startsWith("https://thumbs.filmix.")) {
+            val host = url.substringAfter("://").substringBefore('/')
+            PROXY_THUMBS + url.removePrefix("https://$host")
+        } else url
+    // === END ЛОКАЛЬНЫЙ ПРОКСИ ===
+
+    val SITE_MIRRORS = listOf("https://filmix.gg", "https://filmix.my")
+
+    private val cookies = HashMap<String, String>()
+    private val pageCache = java.util.concurrent.ConcurrentHashMap<Int, String>()
+    @Volatile private var loggedIn = false
+    fun clearAuthentication() { synchronized(cookies) { cookies.clear(); loggedIn = false } }
+
+    data class FilmixItem(val id: Int, val title: String, val year: Int, val section: Int, val url: String = "")
+    data class MovieTranslation(val name: String, val qualities: List<StreamQuality>)
+    data class SeriesEpisode(val season: Int, val number: Int, val title: String, val qualities: List<StreamQuality>)
+    data class SeriesData(val translations: List<String>, val episodes: List<SeriesEpisode>)
+
+    // ---------- HTTP ----------
+
+
+
+
+    // ---------- Декодер #2 (порт filmix_client.py, проверен 100% на 6 прогонах) ----------
+
+    private val GARBAGE = listOf(
+        "MTluMWlLQnI4OXVic2tTNXpU",
+        "Mm93S0RVb0d6c3VMTkV5aE54",
+        "SURhQnQwOEM5V2Y3bFlyMGVI",
+        "bE5qSTlWNVUxZ01uc3h0NFFy",
+        "bzl3UHQwaWk0MkdXZVM3TDdB"
+    )
+
+    /** Удаляет чанк g из s: contiguous, затем итеративно самый длинный фрагмент g (>= minlen),
+     *  presente в s (покрывает 2-way и N-way разрывы). */
+    private fun removeChunk(s: String, g: String, minlen: Int): String {
+        var t = s
+        val n = g.length
+        for (iter in 0 until n) {
+            if (t.contains(g)) { t = t.replaceFirst(g, ""); continue }
+            var bestIdx = -1; var bestLen = 0
+            for (st in 0 until n) {
+                for (en in st + minlen..n) {
+                    val len = en - st
+                    if (len <= bestLen) continue
+                    val idx = t.indexOf(g.substring(st, en))
+                    if (idx >= 0) { bestIdx = idx; bestLen = len }
+                }
+            }
+            if (bestLen == 0) break
+            t = t.substring(0, bestIdx) + t.substring(bestIdx + bestLen)
+        }
+        return t
+    }
+
+    /** Base64 в стиле Python b64decode(validate=False): не-алфавитные символы молча отбрасываются. */
+    private fun b64decodeLenient(s: String): ByteArray? {
+        val sb = StringBuilder(s.length)
+        for (ch in s) if (ch.isLetterOrDigit() || ch == '+' || ch == '/') sb.append(ch)
+        val t = sb.toString()
+        val pad = (4 - t.length % 4) % 4
+        return try { java.util.Base64.getDecoder().decode(t + "=".repeat(pad)) } catch (e: Exception) { null }
+    }
+
+    private fun tryDecode(s: String): String? {
+        val raw = b64decodeLenient(s.trimEnd('=')) ?: return null
+        if (raw.any { (it < 0x20 && it != 9.toByte() && it != 10.toByte() && it != 13.toByte()) || it == 0x7F.toByte() }) return null
+        return String(raw, Charsets.UTF_8)
+    }
+
+    /** Толерантность к сиротам: разрывы 23+1 оставляют 1-2 висящих base64-символа,
+     *  которые fragment-матчинг (>= minlen) снять не может. Брутфорс-удаление. */
+    private fun decodeResilient(s: String): String? {
+        tryDecode(s)?.let { return it }
+        for (i in s.indices) tryDecode(s.removeRange(i, i + 1))?.let { return it }
+        for (i in s.indices) {
+            for (j in i + 1 until minOf(i + 4, s.length))
+                tryDecode(s.substring(0, i) + s.substring(i + 1, j) + s.substring(j + 1))?.let { return it }
+        }
+        return null
+    }
+
+    fun decode2(encoded: String, minlen: Int = 6): String? {
+        var s = if (encoded.startsWith("#2")) encoded.substring(2) else encoded
+        s = s.replace(":<:", "").replace(": <:", "")
+        for (g in GARBAGE) s = removeChunk(s, g, minlen)
+        return decodeResilient(s)
+    }
+
+    /** Fallback для 3+ way разрывов: вырезать все фрагменты чанков >= minlen, longest-first. */
+    private fun decode2Fallback(encoded: String): String? {
+        var s = if (encoded.startsWith("#2")) encoded.substring(2) else encoded
+        s = s.replace(":<:", "").replace(": <:", "")
+        val frags = sortedSetOf(compareByDescending<String> { it.length }.thenBy { it })
+        for (g in GARBAGE) for (k in 4 until g.length) { frags.add(g.substring(0, k)); frags.add(g.substring(k)) }
+        for (minlen in intArrayOf(10, 8, 6, 5, 4)) {
+            var cand = s
+            for (f in frags) if (f.length >= minlen) cand = cand.replace(f, "")
+            decodeResilient(cand)?.let { return it }
+        }
+        return null
+    }
+
+    /** Лучшая попытка декода: minlen 8->6->4, затем fallback. */
+    private fun decodeBest(encoded: String): String? {
+        for (ml in intArrayOf(8, 6, 4)) decode2(encoded, ml)?.let { return it }
+        return decode2Fallback(encoded)
+    }
+
+    // ---------- Поиск (sphinx_search.php) ----------
+
+    fun search(query: String): List<FilmixItem> {
+        return try {
+            val body = postForm("$BASE/engine/ajax/sphinx_search.php",
+                "story=" + URLEncoder.encode(query, "UTF-8") + "&q=" + URLEncoder.encode(query, "UTF-8"),
+                referer = "$BASE/",
+                extra = mapOf("X-Requested-With" to "XMLHttpRequest",
+                              "Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8",
+                              "Origin" to BASE))
+            val out = mutableListOf<FilmixItem>()
+            val seen = HashSet<String>()
+            for (art in body.split("<article ").drop(1)) {
+                val id = Regex("""data-id="(\d+)"""").find(art)?.groupValues?.get(1)?.toIntOrNull() ?: continue
+                val url = Regex("""href="(https://filmix\.[a-z]+/(?:film|seria)/[^"]+)"""").find(art)?.groupValues?.get(1) ?: continue
+                if (!seen.add(url)) continue
+                val tm = Regex("""title="(.+?)(?:, (\d{4}))? смотреть онлайн"""").find(art)
+                val rawT = (tm?.groupValues?.get(1) ?: "").let { unescapeHtml(it).trim() }
+            val title = if (rawT.isNotBlank() && rawT.any { it in 'а'..'я' || it in 'А'..'Я' }) rawT.take(120)
+                        else slugToRuTitle(url.substringAfterLast('/')).take(120)
+                val year = tm?.groupValues?.getOrNull(2)?.toIntOrNull() ?: 0
+                val section = if (url.contains("/seria/")) 7 else 1
+                out.add(FilmixItem(id, title, year, section, url))
+                pageCache[id] = url
+            }
+            out.take(15)
+        } catch (e: Throwable) {
+            android.util.Log.w("FilmixApi", "search failed: ${e.javaClass.simpleName}: ${e.message}")
+            emptyList()
+        }
+    }
+
+    // ---------- Каталог категорий (film/<slug>/, seria/, premiere/) ----------
+
+    /** Слаг URL "188651-v-mstiteli-doktor-dum-2026" -> "Мстители Доктор Дум". */
+    fun slugToRuTitle(raw: String): String {
+        val s = raw.removeSuffix(".html")
+            .replace(Regex("^\\d+-"), "")
+            .removePrefix("v-")
+            .replace(Regex("-\\d{4}$"), "")
+        return s.split("-").filter { it.isNotEmpty() }.joinToString(" ") { w ->
+            translitToRu(w).replaceFirstChar { it.uppercase() }
+        }
+    }
+
+    fun fetchCategory(path: String): List<RezkaItem> {
+        val out = mutableListOf<RezkaItem>()
+        val seen = HashSet<Int>()
+        parseCategory(fetchPage(path), out, seen)
+        // Пагинация DLE: /film/boevik/pages/2/ (ссылки pages/N есть в HTML, проверено 17.12)
+        if (path.isNotEmpty()) parseCategory(fetchPage("${path.trimEnd('/')}/pages/2/"), out, seen)
+        android.util.Log.i("FilmixApi", "category /$path: ${out.size} items, first: ${out.firstOrNull()?.url}")
+        return out
+    }
+
+    private var catCookies = false
+
+    private fun fetchPage(path: String): String {
+        val url = if (path.startsWith("http")) path else "$BASE/$path"
+        var lastErr = ""
+
+        // --- 1. Попытка через прокси (если включен) ---
+        if (USE_PROXY) {
+            for (attempt in 1..3) {
+                try {
+                    if (!catCookies) {
+                        try {
+                            http.newCall(reqBuilder("$BASE/").get().build()).execute().use { collectCookies(it) }
+                            catCookies = true
+                        } catch (_: Exception) {}
+                    }
+                    http.newCall(reqBuilder(url, extra = mapOf("X-Requested-With" to "XMLHttpRequest")).get().build())
+                        .execute().use { resp ->
+                            collectCookies(resp)
+                            val body = resp.body?.string() ?: ""
+                            if (body.contains("shortstory")) return body
+                            lastErr = "code=${resp.code} len=${body.length}"
+                        }
+                } catch (e: Throwable) {
+                    lastErr = e.javaClass.simpleName + ": " + e.message?.take(60)
+                    android.util.Log.w("FilmixApi", "category proxy /$path try$attempt: $lastErr")
+                }
+                Thread.sleep(600)
+            }
+        }
+
+        // --- 2. Фолбэк: прямое соединение ---
+        val directUrl = if (path.startsWith("http")) path else "$BASE/$path"
+        for (attempt in 1..3) {
+            try {
+                if (!catCookies) {
+                    try {
+                        http.newCall(reqBuilder(directUrl).get().build()).execute().use { collectCookies(it) }
+                        catCookies = true
+                    } catch (_: Exception) {}
+                }
+                http.newCall(reqBuilder(directUrl, extra = mapOf("X-Requested-With" to "XMLHttpRequest")).get().build())
+                    .execute().use { resp ->
+                        collectCookies(resp)
+                        val body = resp.body?.string() ?: ""
+                        if (body.contains("shortstory")) return body
+                        lastErr = "code=${resp.code} len=${body.length}"
+                    }
+            } catch (e: Throwable) {
+                lastErr = e.javaClass.simpleName + ": " + e.message?.take(60)
+                android.util.Log.w("FilmixApi", "category direct /$path try$attempt: $lastErr")
+            }
+            Thread.sleep(600)
+        }
+
+        // --- 3. Фолбэк: filmix.my ---
+        val myUrl = if (path.startsWith("http")) path.replace("filmix.gg", "filmix.my") else "https://filmix.my/$path"
+        for (attempt in 1..2) {
+            try {
+                http.newCall(reqBuilder(myUrl, extra = mapOf("X-Requested-With" to "XMLHttpRequest")).get().build())
+                    .execute().use { resp ->
+                        collectCookies(resp)
+                        val body = resp.body?.string() ?: ""
+                        if (body.contains("shortstory")) return body
+                        lastErr = "code=${resp.code} len=${body.length}"
+                    }
+            } catch (e: Throwable) {
+                lastErr = e.javaClass.simpleName + ": " + e.message?.take(60)
+                android.util.Log.w("FilmixApi", "category filmix.my /$path try$attempt: $lastErr")
+            }
+            Thread.sleep(600)
+        }
+
+        android.util.Log.w("FilmixApi", "category /$path failed all attempts: $lastErr")
+        return ""
+    }
+
+    private fun parseCategory(body: String, out: MutableList<RezkaItem>, seen: MutableSet<Int>) {
+        if (body.isEmpty()) return
+        for (art in body.split("<article class=\"shortstory").drop(1)) {
+            val id = Regex("""data-id="(\d+)"""").find(art)?.groupValues?.get(1)?.toIntOrNull() ?: continue
+            if (!seen.add(id)) continue
+            // 18.12: filmix добавил сегмент жанра в URL (/film/drama/188584-...html) — делаем его опциональным
+            val url = Regex("""href="(https://filmix\.[a-z]+/(?:film|seria)(?:/[a-z0-9-]+)?/\d+-[^"]+\.html)"""").find(art)?.groupValues?.get(1) ?: continue
+            val poster = Regex("""href="(https://thumbs\.filmix\.[a-z]+/posters/[^"]+/orig/[^"]+)"""").find(art)?.groupValues?.get(1)
+                ?: Regex("""src="(https://thumbs\.filmix\.[a-z]+/posters/[^"]+)"""").find(art)?.groupValues?.get(1) ?: ""
+            // Шаблон Filmix прячет имя фильма даже под логином — если в h2 пусто,
+            // заголовок собираем из slug'а URL.
+            val raw = Regex("""<h2 class="name"[^>]*>.*?<a[^>]*>([^<]{3,120})</a>""", RegexOption.DOT_MATCHES_ALL)
+                .find(art)?.groupValues?.get(1)?.trim() ?: ""
+            val title = if (raw.isNotBlank() && raw.any { it in 'а'..'я' || it in 'А'..'Я' }) raw.take(80)
+                else slugToRuTitle(url.substringAfterLast('/')).take(80)
+            out.add(RezkaItem(title.ifBlank { url }, url, proxyPoster(poster)))
+            if (out.size >= 32) return
+        }
+    }
+
+    private fun unescapeHtml(s: String): String = s
+        .replace("&amp;", "&").replace("&quot;", "\"").replace("&#039;", "'")
+        .replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
+
+    // ---------- HTTP с ретраями (503/429 -> backoff) ----------
+
+    // Cloudflare-челлендж / пустой 200 — типичный сбой с stick (проверено 17.12):
+    // вместо данных приходит challenge-страница или пустое тело.
+    private val CF_MARKERS = listOf("challenge-platform", "cf_chl_opt", "Just a moment", "checking your browser")
+
+    private fun suspicious(body: String): Boolean =
+        body.isBlank() || CF_MARKERS.any { body.contains(it, true) }
+
+    // Те же пути на резервном зеркале (filmix.my) — failover при SSL/челленджах.
+    private fun mirrorVariants(url: String): List<String> =
+        if (url.startsWith(BASE)) listOf(url) + SITE_MIRRORS.filter { it != BASE }.map { url.replaceFirst(BASE, it) }
+        else listOf(url)
+
+    private fun postForm(url: String, body: String, referer: String? = null,
+                         extra: Map<String, String> = emptyMap()): String {
+        var lastErr: java.io.IOException? = null
+        for (mUrl in mirrorVariants(url)) {
+            val mReferer = referer?.replaceFirst(BASE, mUrl)
+            repeat(2) { attempt ->
+                try {
+                    val ct = extra["Content-Type"] ?: "application/x-www-form-urlencoded; charset=UTF-8"
+                    val req = reqBuilder(mUrl, mReferer, extra)
+                        .post(body.toByteArray().toRequestBody(ct.toMediaTypeOrNull()))
+                        .build()
+                    http.newCall(req).execute().use { resp ->
+                        val code = resp.code
+                        if (code != 200) android.util.Log.i("FilmixApi", "HTTP $code: $mUrl")
+                        if (code == 503 || code == 429) { Thread.sleep(2000L + attempt * 2000L); return@repeat }
+                        val text = resp.body?.string() ?: ""
+                        collectCookies(resp)
+                        if (!suspicious(text)) return text
+                        android.util.Log.w("FilmixApi", "suspicious 200 (len=${text.length}) from $mUrl, retrying")
+                        Thread.sleep(1500L)
+                    }
+                } catch (e: java.io.IOException) {
+                    android.util.Log.w("FilmixApi", "postForm ${e.javaClass.simpleName} on $mUrl: ${e.message?.take(60)}")
+                    lastErr = e
+                    if (attempt == 0) Thread.sleep(2000L)
+                }
+            }
+        }
+        throw lastErr ?: java.io.IOException("retries exhausted: $url")
+    }
+
+    // ---------- Логин DLE (fallback) ----------
+
+    private fun login(warmUrl: String? = null): Boolean {
+        if (loggedIn) return true
+        val login = SecureCredentials.login("filmix")
+        val password = SecureCredentials.password("filmix")
+        if (login.isBlank() || password.isBlank()) return false
+        val data = "login_name=${URLEncoder.encode(login, "UTF-8")}&login_password=${URLEncoder.encode(password, "UTF-8")}&login=submit"
+        repeat(2) {
+            try {
+                // Тёплый GET страницы поста перед логином: на stick без security-куок
+                // (x-a-key/minotaurs) user_auth.php отвечает 503/пусто (проверено 17.12).
+                if (warmUrl != null) { try { http.newCall(reqBuilder(warmUrl).get().build()).execute().use { collectCookies(it) } } catch (_: Exception) {} }
+                // Старые dle_* куки заставляют user_auth.php отвечать 200 с пустым телом
+                // (сервер считает сессию существующей). Чистим перед логином.
+                listOf("dle_password", "dle_user_id", "dle_hash", "remember_me").forEach { cookies.remove(it) }
+                android.util.Log.i("FilmixApi", "login cookies: ${cookies.keys.joinToString()}")
+                val req = reqBuilder("$BASE/engine/ajax/user_auth.php", warmUrl ?: "$BASE/",
+                    mapOf("Content-Type" to "application/x-www-form-urlencoded; charset=UTF-8"))
+                    .post(data.toByteArray().toRequestBody("application/x-www-form-urlencoded; charset=UTF-8".toMediaTypeOrNull()))
+                    .build()
+                var code = 0; var body = ""
+                http.newCall(req).execute().use { resp ->
+                    code = resp.code
+                    body = resp.body?.string() ?: ""
+                    collectCookies(resp)
+                }
+                android.util.Log.i("FilmixApi", "login: code=$code len=${body.length} body=${body.take(80)}")
+                if (body.contains("AUTHORIZED", true)) { loggedIn = true; return true }
+            } catch (e: Throwable) {
+                android.util.Log.w("FilmixApi", "login attempt: ${e.javaClass.simpleName}: ${e.message?.take(80)}")
+            }
+            Thread.sleep(2000)
+        }
+        return false
+    }
+
+    // ---------- player-data ----------
+
+    private fun pageUrlFor(postId: Int): String {
+        pageCache[postId]?.let { return it }
+        return "$BASE/film/x/$postId-x.html"
+    }
+
+    /**
+     * Возвращает video-переводы: name -> склеенная #2-строка.
+     * Раскладка #2 рандомизируется сервером на каждый запрос: best-of-3 попыток,
+     * оставляем результат с минимумом декод-ошибок ( errs считается выше, по decoded ).
+     */
+    private fun playerDataDecoded(postId: Int): Map<String, String?> {
+        val pageUrl = pageUrlFor(postId)
+        // Сначала пробуем гостем: логин на слабом stick может висеть минутами,
+        // а у части постов player-data отдаётся и без логина.
+        var best: Map<String, String?>? = null
+        var bestErrs = Int.MAX_VALUE
+        var loginTried = false // не более одного логина на вызов — иначе 429 от Filmix
+        for (attempt in 0..2) {
+            try {
+                http.newCall(reqBuilder(pageUrl).get().build()).execute().use { collectCookies(it) } // warm-up
+                var vid: JSONObject? = null
+                for (inner in 0..3) {
+                    val body = postForm("$BASE/api/movies/player-data?t=" + System.currentTimeMillis(),
+                        "post_id=$postId&showfull=true", referer = pageUrl,
+                        extra = mapOf("X-Requested-With" to "XMLHttpRequest", "Accept" to "application/json"))
+                    val obj = if (body.trimStart().startsWith("{")) JSONObject(body) else null
+                    if (obj == null) {
+                        if (!loggedIn) login()
+                        continue
+                    }
+                    if (obj.optString("type") != "success") break
+                    val v = obj.optJSONObject("message")?.optJSONObject("translations")?.opt("video")
+                    if (v is JSONObject && v.length() > 0) { vid = v; break }
+                    // пусто: если ещё не залогинены — логинимся один раз и продолжаем
+                    if (!loggedIn && !loginTried) {
+                        loginTried = true
+                        android.util.Log.i("FilmixApi", "player-data пусто как гость -> пробую логин")
+                        if (login(pageUrl)) Thread.sleep(500)
+                        else Thread.sleep(3000)
+                    }
+                    Thread.sleep(1500) // пусто — сессия ещё не тёплая
+                }
+                if (vid == null) continue
+                // decode all
+                val names = vid.keys()
+                val map = LinkedHashMap<String, String?>()
+                var errs = 0
+                while (names.hasNext()) {
+                    val name = names.next()
+                    val raw = vid.opt(name)
+                    val s = when (raw) {
+                        is org.json.JSONArray -> (0 until raw.length()).joinToString("") { raw.optString(it) }
+                        else -> raw?.toString() ?: ""
+                    }
+                    val dec = if (s.startsWith("#2")) decodeBest(s) else s
+                    if (dec == null) errs++
+                    map[name] = dec
+                }
+                if (errs < bestErrs) { bestErrs = errs; best = map }
+                if (errs == 0) break
+                Thread.sleep(1000)
+            } catch (e: Throwable) {
+                android.util.Log.w("FilmixApi", "playerData $postId attempt$attempt: ${e.javaClass.simpleName}: ${e.message?.take(60)}")
+            }
+        }
+        val res = best
+        android.util.Log.i("FilmixApi", "player-data $postId: ${res?.size ?: 0} translations, errs=$bestErrs")
+        return res ?: emptyMap()
+    }
+
+    /** Манифест .txt для сериала (тоже #2-обфусцирован). */
+    private fun fetchManifest(url: String, referer: String): String? {
+        return try {
+            val body = http.newCall(reqBuilder(url, referer).get().build()).execute().use { resp ->
+                collectCookies(resp)
+                resp.body?.string()?.trim() ?: ""
+            }
+            decodeBest(body)
+        } catch (e: Throwable) {
+            android.util.Log.w("FilmixApi", "manifest failed: ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    // ---------- Парсеры ----------
+
+    private val FILE_RE = Regex("""\[([^\]]+)\]([^\s,\[]+)""")
+
+    private fun parseFileField(raw: String): List<StreamQuality> {
+        val out = mutableListOf<StreamQuality>()
+        for (mt in FILE_RE.findAll(raw)) {
+            val label = mt.groupValues[1].trim()
+            val url = mt.groupValues[2].trim()
+            if (url.isEmpty()) continue
+            val q = labelToQuality(label) ?: continue
+            out.add(StreamQuality("${q}p", url))
+        }
+        return out
+    }
+
+    private fun labelToQuality(label: String): Int? {
+        val norm = label.uppercase()
+        if (norm.contains("4K") || norm.contains("UHD")) return 2160
+        val digits = Regex("\\d+").find(norm)?.value ?: return null
+        return digits.toIntOrNull()
+    }
+
+    // ---------- Публичное API ----------
+
+    /** Фильм: список переводов с качествами. */
+    fun fetchMovie(postId: Int): List<MovieTranslation> {
+        val pageUrl = pageUrlFor(postId)
+        val out = mutableListOf<MovieTranslation>()
+        for ((name, dec) in playerDataDecoded(postId)) {
+            if (dec == null) continue
+            val trimmed = dec.trim()
+            val qualities = when {
+                trimmed.startsWith("[") -> parseFileField(trimmed)
+                trimmed.startsWith("http") -> {
+                    // фильм-манифест: берём первый сезон
+                    val pl = fetchManifest(trimmed, pageUrl)
+                    if (pl != null) {
+                        try {
+                            val arr = org.json.JSONArray(pl)
+                            if (arr.length() > 0) parseFileField(arr.getJSONObject(0).optString("file")) else emptyList()
+                        } catch (e: Throwable) { emptyList() }
+                    } else emptyList()
+                }
+                else -> emptyList()
+            }
+            if (qualities.isNotEmpty()) out.add(MovieTranslation(name, qualities))
+        }
+        android.util.Log.i("FilmixApi", "movie $postId: ${out.size} translations: " +
+            out.joinToString { "${it.name}=[${it.qualities.joinToString { q -> q.quality }}]" })
+        return out
+    }
+
+    /** Сериал: имена переводов. */
+    fun fetchSeriesTranslations(postId: Int): List<String> {
+        return playerDataDecoded(postId).filter { it.value != null }.keys.toList()
+    }
+
+    /** Сериал: эпизоды выбранного перевода (перевод = http-манифест -> JSON плейлист). */
+    fun fetchSeriesEpisodes(postId: Int, translation: String): List<SeriesEpisode> {
+        val pageUrl = pageUrlFor(postId)
+        val dec = playerDataDecoded(postId)[translation] ?: return emptyList()
+        val trimmed = dec.trim()
+        if (!trimmed.startsWith("http") || ".txt" !in trimmed) return emptyList()
+        val pl = fetchManifest(trimmed, pageUrl) ?: return emptyList()
+        val out = mutableListOf<SeriesEpisode>()
+        try {
+            val arr = org.json.JSONArray(pl)
+            for (si in 0 until arr.length()) {
+                val season = arr.getJSONObject(si)
+                val sNum = Regex("\\d+").find(season.optString("title"))?.value?.toIntOrNull() ?: (si + 1)
+                val folder = season.optJSONArray("folder") ?: continue
+                for (ei in 0 until folder.length()) {
+                    val ep = folder.getJSONObject(ei)
+                    val epId = ep.optString("id") // s1e3
+                    val epNum = Regex("e(\\d+)$").find(epId)?.groupValues?.get(1)?.toIntOrNull()
+                        ?: (ei + 1)
+                    val quals = parseFileField(ep.optString("file"))
+                    if (quals.isNotEmpty())
+                        out.add(SeriesEpisode(sNum, epNum, ep.optString("title", "Серия $epNum"), quals))
+                }
+            }
+        } catch (e: Throwable) {
+            android.util.Log.w("FilmixApi", "series parse failed: ${e.javaClass.simpleName}")
+        }
+        android.util.Log.i("FilmixApi", "series $postId [$translation]: ${out.size} episodes")
+        return out
+    }
+
+    /** Жадный реверс-транслит Rezka-стиля: "Rokki Eto Ya" -> "рокки это я". */
+    fun translitToRu(s: String): String {
+        val multi = listOf(
+            "shch" to "щ", "tsya" to "ться", "sya" to "сья", "zya" to "зья",
+            "zhyo" to "жьо", "shha" to "ща",
+            "zh" to "ж", "kh" to "х", "ts" to "ц", "ch" to "ч", "sh" to "ш",
+            "ya" to "я", "yu" to "ю", "yo" to "ё", "ie" to "е", "eto" to "это",
+            "yy" to "ый", "iy" to "ий", "aya" to "ая", "oye" to "ое"
+        )
+        val single = mapOf(
+            'a' to "а", 'b' to "б", 'v' to "в", 'g' to "г", 'd' to "д", 'e' to "е",
+            'z' to "з", 'i' to "и", 'y' to "й", 'k' to "к", 'l' to "л", 'm' to "м",
+            'n' to "н", 'o' to "о", 'p' to "п", 'r' to "р", 's' to "с", 't' to "т",
+            'u' to "у", 'f' to "ф", 'h' to "х", 'w' to "в", 'j' to "дж", 'c' to "к"
+        )
+        val sb = StringBuilder()
+        var i = 0
+        val lower = s.lowercase()
+        while (i < lower.length) {
+            var matched = false
+            for ((k, v) in multi) {
+                if (lower.startsWith(k, i)) {
+                    // если исходная заглавная — капим весь результат правила
+                    sb.append(if (s[i].isUpperCase()) v.replaceFirstChar { it.uppercase() } else v)
+                    i += k.length; matched = true; break
+                }
+            }
+            if (matched) continue
+            val ch = lower[i]
+            val rep = single[ch]
+            if (rep != null) {
+                sb.append(if (s[i].isUpperCase()) rep.uppercase() else rep)
+            } else {
+                sb.append(s[i])
+            }
+            i++
+        }
+        return sb.toString()
+    }
+
+    /** Лучший кандидат поиска под заголовок (нормализация + вхождение). */
+    fun bestMatch(query: String, results: List<FilmixItem>): FilmixItem? {
+        if (results.isEmpty()) return null
+        fun norm(s: String) = s.lowercase().replace(Regex("[^a-zа-яё0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
+        val q = norm(query)
+        var best: FilmixItem? = null
+        var bestScore = 0
+        for (r in results) {
+            val t = norm(r.title)
+            val score = when {
+                t == q -> 3
+                t.startsWith(q) || q.startsWith(t) -> 2
+                q.contains(t) -> 1
+                else -> 0
+            }
+            if (score > bestScore) { bestScore = score; best = r }
+        }
+        return best ?: results.first()
+    }
+}
