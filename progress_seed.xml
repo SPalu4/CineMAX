@@ -1,8 +1,0 @@
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?> 
-<map> 
-    <string name="v2:series:collaps:646:last">1:1</string> 
-    <long name="v2:series:collaps:646:s:1:e:1" value="125000" /> 
-    <long name="v2:series:collaps:646:s:1:e:1_dur" value="3480000" /> 
-    <long name="m:646" value="99999" /> 
-    <long name="m:646_dur" value="3480000" /> 
-</map>

@@ -39,3 +39,9 @@ utls-wrapper/*out*.txt
 go.mod.bak* 
 build101_err.txt 
 diag_stick_files/ 
+  
+# T13 debug artifacts  
+t13_*.log  
+t13_*.txt  
+t13_fixture_raw.html  
+progress_seed*.xml  

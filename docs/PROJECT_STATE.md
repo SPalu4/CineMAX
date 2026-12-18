@@ -169,6 +169,13 @@
 - §8: Filmix — UNAVAILABLE_ON_STICK (не «мёртв»); убрать из релизной цепочки; вернуть после сквозной проверки (HTTP → каталог → первые сегменты).
 - §10: **учётки ротировать** — старые пароли в публичной истории git (коммит `8c11997`); удаление из ветки историю не стирает.
 
+### T13.2 — структурный парсер (готов, 18.12 18:42)
+- `PlaylistParser.kt`: regex `seasons\s*:\s*\[` (в JS-плеере есть `l.seasons.forEach` и 5× `playlist` — indexOf без уточнения берёт не тот регион) → string-aware извлечение массива → JSON; JS-литерал → адресное кавычивание ключей после `{[,` (значения/URL не затрагиваются).
+- Фикстура `app/src/test/resources/fixture_bb_real.html` (реальный embed, 136 КБ): **63 серии**, сезоны 1,3,4,5,2 вразнобой, поля эпизода: audio, cc, dash, dasha, download, duration, episode, hls, id, preview, sections, title, videoKey.
+- Тесты (10/10): полный список 62/63 + пары сезон/серия; переставленные поля; отсутствующий hls (серия остаётся, DASH сохранён); blocked-сезон (флаг, не удаление); top-level blocked → null; current на несуществующую серию (как есть, без краша); JS-литерал; скобки в строках (балансировка).
+- `DatavexEpisode` + dash/dasha/duration/blocked (§7: dash≠dasha — храним раздельно). `MirrorsApi.datavexParse` делегирует PlaylistParser (movie-ветка без изменений).
+- Полевой регресс на стике: `datavex series: episodes=63 noHls=0 blocked=0 current=S5-E1 -> S5-E1 audio=8` — структура верна; старый regex также врал про озвучки (матчил чужой эпизод из-за порядка полей).
+
 ### T13.1 — прогресс по сериям (код готов, тест в процессе)
 - Ключи: `v2:series:{rezka|filmix|collaps}:{id}:s:{s}:e:{e}`; указатель последней открытой: `v2:series:{source}:{id}:last` = `s:e`.
 - `startCollapsPlayer`: последняя открытая → current → первая с hls; нет серии с hls → лог + статус «нет воспроизводимой серии» (не молчаливая подмена).

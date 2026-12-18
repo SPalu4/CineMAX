@@ -67,4 +67,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // uTLS Chrome-отпечаток (gomobile bind) для обхода CF TLS-фильтра на filmix
     implementation(files("libs/cinemautls.aar"))
+    // T13.2 (Astra §1): юнит-тесты парсера плейлиста. org.json — реальная реализация
+    // для test-класспада (android.jar в юнит-тестах — стабы, JSON не распарсятся).
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
 }

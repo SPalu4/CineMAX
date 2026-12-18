@@ -367,7 +367,10 @@ object MirrorsApi {
     }
 
     data class DatavexEpisode(
-        val season: Int, val episode: String, val hls: String?, val audioNames: List<String>
+        val season: Int, val episode: String, val hls: String?, val audioNames: List<String>,
+        // Astra §7 (T13.2): dash и dasha храним раздельно (не считаем взаимозаменяемыми),
+        // длительность и blocked-флаг. Серия без hls остаётся в списке (может быть DASH).
+        val dash: String? = null, val dasha: String? = null, val duration: Long? = null, val blocked: Boolean = false
     )
 
     private fun jsonStr(o: JSONObject, k: String): String? =
@@ -432,29 +435,24 @@ object MirrorsApi {
         val title = Regex("<title>([^<]+)</title>").find(html)?.groupValues?.get(1)?.trim()
         val cc = Regex("\\{\"url\":\"([^\"]+)\",\"name\":\"([^\"]+)\"\\}").findAll(html)
             .map { it.groupValues[1] to it.groupValues[2] }.toList()
-        // T12f: сериал — один embed содержит playlist.seasons[].episodes[] со своим hls/dash/audio на серию
-        if (html.contains("\"episodes\":[") || Regex("seasons\\s*:\\s*\\[").containsMatchIn(html)) {
-            val seasonRx = Regex("\\{\"season\":(\\d+),\"blocked\":(?:true|false),\"episodes\":\\[")
-            val epRx = Regex("\\{\"episode\":\"(\\d+)\",\"id\":(\\d+),\"videoKey\":(\\d+),\"dash\":\"([^\"]*)\",\"dasha\":\"([^\"]*)\",\"hls\":\"([^\"]*)\",\"audio\":\\{\"names\":\\[([^\\]]*)\\]")
-            val episodes = mutableListOf<DatavexEpisode>()
-            val sm = seasonRx.findAll(html).toList()
-            for ((si, s) in sm.withIndex()) {
-                val start = s.range.last
-                val end = if (si + 1 < sm.size) sm[si + 1].range.first else html.length
-                val seasonNum = s.groupValues[1].toInt()
-                for (e in epRx.findAll(html.substring(start, end))) {
-                    val names = e.groupValues[7].split("\"").filter { it.isNotBlank() }
-                    episodes.add(DatavexEpisode(seasonNum, e.groupValues[1], e.groupValues[6], names))
-                }
-            }
-            if (episodes.isNotEmpty()) {
-                val cur = Regex("current\\s*:\\s*\\{\\s*season\\s*:\\s*(\\d+)\\s*,\\s*episode\\s*:\\s*\"?(\\d+)").find(html)
-                val cs = cur?.groupValues?.get(1)?.toInt()
-                val ce = cur?.groupValues?.get(2)
-                val pick = episodes.firstOrNull { it.season == cs && it.episode == ce } ?: episodes.first()
-                android.util.Log.i("MirrorsApi", "datavex series: title=$title seasons=${sm.size} episodes=${episodes.size} current=S$cs-E$ce -> S${pick.season}-E${pick.episode} audio=${pick.audioNames.size}")
-                return CollapsStreams(title ?: "", pick.hls, null, pick.audioNames, cc, episodes, cs, ce, pick.season, pick.episode)
-            }
+        // T13.2 (Astra §1): структурный парсер — массив seasons string-aware балансировкой,
+        // поля через JSON (порядок не важен). Старый regex терял серии при ином порядке полей
+        // и сезонах не по порядку (реальный BB: 63 серии, сезоны 1,3,4,5,2 — regex давал 55–58).
+        PlaylistParser.parse(html)?.let { parsed ->
+            val eps = parsed.episodes
+            val pick = eps.firstOrNull { it.season == parsed.currentSeason && it.episode == parsed.currentEpisode && it.hls != null }
+                ?: eps.firstOrNull { it.hls != null }
+            android.util.Log.i(
+                "MirrorsApi",
+                "datavex series: title=$title seasons=${eps.map { it.season }.distinct().size} episodes=${eps.size} noHls=${eps.count { it.hls == null }} blocked=${eps.count { it.blocked }} current=S${parsed.currentSeason}-E${parsed.currentEpisode} -> S${pick?.season}-E${pick?.episode} audio=${pick?.audioNames?.size}"
+            )
+            return CollapsStreams(
+                title = title ?: "", hls = pick?.hls, dash = pick?.dash,
+                audioNames = pick?.audioNames ?: emptyList(), cc = cc,
+                episodes = eps.map { DatavexEpisode(it.season, it.episode, it.hls, it.audioNames, it.dash, it.dasha, it.duration, it.blocked) },
+                currentSeason = parsed.currentSeason, currentEpisode = parsed.currentEpisode,
+                playedSeason = pick?.season, playedEpisode = pick?.episode
+            )
         }
         // фильм: hls/dash/audio в JS-объекте makePlayer (ключи без кавычек) — терпим оба варианта
         val hls = Regex("[\"']?hls[\"']?\\s*:\\s*[\"']([^\"']+)").find(html)?.groupValues?.get(1)
