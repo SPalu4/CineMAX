@@ -37,7 +37,9 @@ object MirrorsApi {
         val quality: String?,
         val iframe: String?,
         val translationNames: List<String>,
-        val isSeries: Boolean
+        val isSeries: Boolean,
+        val category: Int? = null,
+        val type: ContentType = ContentType.UNKNOWN
     )
 
     private fun conn(url: String): HttpURLConnection {
@@ -78,7 +80,7 @@ object MirrorsApi {
             val o = data.optJSONObject(i) ?: continue
             out.add(MirrorPlayer(o.optString("type", "player$i"), o.optString("iframeUrl", null)))
         }
-        android.util.Log.i("MirrorsApi", "kinobox players: " + out.joinToString { "${it.type}->${it.iframeUrl?.take(40)}" })
+        android.util.Log.i("MirrorsApi", "kinobox players: " + out.joinToString { "${it.type}->${maskUrl(it.iframeUrl)?.take(60)}" })
         return out
     }
 
@@ -118,6 +120,14 @@ object MirrorsApi {
             }
         }
         val seasons = d.optJSONObject("seasons")
+        // T11 (Астра Q4): тип = явное поле API (category), затем структура seasons; год НЕ определяет тип
+        val category = d.optInt("category", 0).takeIf { it > 0 }
+        val type = when {
+            seasons != null && seasons.length() > 0 -> ContentType.SERIES
+            category == 1 || category == 2 -> ContentType.MOVIE   // фильм / мультфильм
+            category == 3 || category == 4 -> ContentType.SERIES  // мультсериал / сериал
+            else -> ContentType.UNKNOWN                           // 5=аниме и прочее — тип неясен
+        }
         return AllohaFound(
             name = d.optString("name", title),
             year = d.optInt("year", 0).takeIf { it > 0 },
@@ -126,7 +136,9 @@ object MirrorsApi {
             quality = d.optString("quality", "").takeIf { it.isNotBlank() },
             iframe = d.optString("iframe", "").takeIf { it.isNotBlank() },
             translationNames = names,
-            isSeries = seasons != null && seasons.length() > 0
+            isSeries = seasons != null && seasons.length() > 0,
+            category = category,
+            type = type
         )
     }
 
@@ -147,6 +159,77 @@ object MirrorsApi {
         val c = conn(iframeUrl)
         if (referer != null) c.setRequestProperty("Referer", referer)
         return readBody(c)
+    }
+
+    /** T11.6 (Астра UPDATE #8): маскировка URL для logcat — токены/подписи только длина. */
+    fun maskUrl(u: String?): String? {
+        if (u.isNullOrBlank()) return u
+        return try {
+            val uri = java.net.URI(u)
+            val q = uri.query?.split("&")?.joinToString("&") { p ->
+                val k = p.substringBefore("=", "")
+                val v = p.substringAfter("=", "")
+                if (k in listOf("token", "token_movie", "hash", "sig", "exp") && v.length > 8) "$k=<len=${v.length}>" else p
+            }
+            buildString {
+                append(uri.scheme).append("://").append(uri.host).append(uri.path ?: "")
+                if (!q.isNullOrBlank()) append("?").append(q)
+            }
+        } catch (e: Exception) { u.take(60) }
+    }
+
+    /**
+     * T11.2 (Астра Q1): проверка доступности документированного URL — ОДИН запрос,
+     * классификация 200/403/404/5xx/timeout, без повторов и без перебора хостов.
+     */
+    fun checkAvailability(url: String): SourceStatus {
+        return try {
+            val c = conn(url)
+            val code = c.responseCode
+            android.util.Log.i("MirrorsApi", "availability ${maskUrl(url)} -> $code")
+            when {
+                code in 200..299 -> SourceStatus.AVAILABLE
+                code == 404 -> SourceStatus.NOT_FOUND
+                code in 400..499 -> SourceStatus.HTTP_ERROR
+                code in 500..599 -> SourceStatus.HTTP_ERROR
+                else -> SourceStatus.UNSUPPORTED
+            }
+        } catch (e: java.net.SocketTimeoutException) {
+            android.util.Log.w("MirrorsApi", "availability ${maskUrl(url)} -> timeout")
+            SourceStatus.NETWORK_ERROR
+        } catch (e: Exception) {
+            android.util.Log.w("MirrorsApi", "availability ${maskUrl(url)} -> ${e.javaClass.simpleName}")
+            SourceStatus.NETWORK_ERROR
+        }
+    }
+
+    /**
+     * T11.2: Alloha-iframe = статус + признак «ожидаемой страницы» (Астра: HTTP-статус,
+     * редиректы, тип ответа, наличие ожидаемой страницы). 200 без разметки плеера = UNSUPPORTED.
+     */
+    fun checkAllohaIframe(url: String, expectedMarkers: List<String> = listOf("fileList", "name=\"user\"", "playerjs", "hlsSource")): Pair<SourceStatus, String> {
+        return try {
+            val c = conn(url)
+            c.setRequestProperty("Referer", KINOHOST_ORIGIN + "/")
+            val code = c.responseCode
+            val html = readBody(c)
+            val expected = expectedMarkers.any { html.contains(it, ignoreCase = true) }
+            val st = when {
+                code == 404 -> SourceStatus.NOT_FOUND
+                code in 200..299 && expected -> SourceStatus.AVAILABLE
+                code in 200..299 -> SourceStatus.UNSUPPORTED
+                code in 400..499 -> SourceStatus.HTTP_ERROR
+                code in 500..599 -> SourceStatus.HTTP_ERROR
+                else -> SourceStatus.UNSUPPORTED
+            }
+            android.util.Log.i("MirrorsApi", "iframe check ${maskUrl(url)} -> $code len=${html.length} expected=$expected => $st")
+            st to html
+        } catch (e: java.net.SocketTimeoutException) {
+            SourceStatus.NETWORK_ERROR to "timeout"
+        } catch (e: Exception) {
+            android.util.Log.w("MirrorsApi", "iframe check ${maskUrl(url)} -> ${e.javaClass.simpleName}")
+            SourceStatus.NETWORK_ERROR to e.javaClass.simpleName
+        }
     }
 
     fun parseIframe(iframeUrl: String): AllohaIframe? {
@@ -229,5 +312,112 @@ object MirrorsApi {
             results.optJSONObject(i)?.optString("iframe_url", null)?.let { out.add(it) }
         }
         return out
+    }
+
+    // ---------- Collaps/datavex: каталог + воспроизведение (T11.1/T11.4, полевой тест 18.12) ----------
+    // Kinobox EOF от стика => Collaps основной источник. Эмпирически: /list?kinopoisk_id=0&name=X
+    // — поиск по origin_name (латиница); поля: id,name,origin_name,type,year,quality,kinopoisk_id,imdb_id,iframe_url,poster
+
+    data class CollapsItem(
+        val id: Int, val name: String, val originName: String?, val type: String?,
+        val year: Int?, val quality: String?, val kpId: Long?, val imdbId: String?,
+        val iframeUrl: String?, val poster: String?
+    )
+
+    data class CollapsStreams(
+        val title: String, val hls: String?, val dash: String?,
+        val audioNames: List<String>, val cc: List<Pair<String, String>>
+    )
+
+    private fun jsonStr(o: JSONObject, k: String): String? =
+        o.optString(k, "").takeIf { it.isNotBlank() && it != "null" }
+
+    /** Режимы: по kp (kinopoisk_id=N) или по названию (kinopoisk_id=0&name=...). */
+    fun collapsItems(name: String? = null, kp: Long? = null): List<CollapsItem> {
+        val url = if (kp != null && kp > 0) {
+            "https://apicollaps.cc/list?token=$COLLAPS_TOKEN&kinopoisk_id=$kp"
+        } else {
+            "https://apicollaps.cc/list?token=$COLLAPS_TOKEN&kinopoisk_id=0&name=" +
+                java.net.URLEncoder.encode(name ?: "", "UTF-8")
+        }
+        val body = readBody(conn(url))
+        android.util.Log.i("MirrorsApi", "collapsItems(kp=$kp, name=$name): ${body.take(200)}")
+        val out = mutableListOf<CollapsItem>()
+        val results = JSONObject(body).optJSONArray("results") ?: return out
+        for (i in 0 until results.length()) {
+            val o = results.optJSONObject(i) ?: continue
+            out.add(CollapsItem(
+                id = o.optInt("id", 0),
+                name = o.optString("name", ""),
+                originName = jsonStr(o, "origin_name"),
+                type = jsonStr(o, "type"),
+                year = o.optInt("year", 0).takeIf { it > 0 },
+                quality = jsonStr(o, "quality"),
+                kpId = jsonStr(o, "kinopoisk_id")?.toLongOrNull(),
+                imdbId = jsonStr(o, "imdb_id"),
+                iframeUrl = jsonStr(o, "iframe_url"),
+                poster = jsonStr(o, "poster")
+            ))
+        }
+        return out
+    }
+
+    /** Лучшее совпадение: точное > containment по name/origin_name + год±1 (Астра §Q3: первый результат не форсим). */
+    fun bestCollapsMatch(items: List<CollapsItem>, title: String, year: Int?): CollapsItem? {
+        val nt = IdResolver.normalize(title)
+        var best: CollapsItem? = null
+        var bestScore = 0
+        for (it in items) {
+            var score = 0
+            val nn = IdResolver.normalize(it.name)
+            val on = it.originName?.let { o -> IdResolver.normalize(o) }
+            when {
+                nt == nn || (on != null && nt == on) -> score += 4          // точное совпадение
+                nn.contains(nt) || (on != null && on.contains(nt)) -> score += 2  // частичное
+            }
+            if (year != null && it.year != null && kotlin.math.abs(it.year - year) <= 1) score += 1
+            if (score > bestScore) { bestScore = score; best = it }
+        }
+        // Астра §Q3: порог = точное совпадение (>=4); частичные (containment) не форсим
+        return if (bestScore >= 4) best else null
+    }
+
+    /** datavex embed → потоки (makePlayer source{hls,dash,audio,cc}; blocked => null). */
+    fun datavexParse(html: String): CollapsStreams? {
+        if (html.contains("blocked: true")) {
+            android.util.Log.w("MirrorsApi", "datavex: blocked=true")
+            return null
+        }
+        val title = Regex("<title>([^<]+)</title>").find(html)?.groupValues?.get(1)?.trim()
+        val hls = Regex("hls:\\s*\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+        val dash = Regex("dasha?:\\s*\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+        val audioNames = Regex("audio:\\s*\\{[^}]*\"names\":\\[([^\\]]+)\\]").find(html)
+            ?.groupValues?.get(1)?.split("\"")?.filter { it.isNotBlank() } ?: emptyList()
+        val cc = Regex("\\{\"url\":\"([^\"]+)\",\"name\":\"([^\"]+)\"\\}").findAll(html)
+            .map { it.groupValues[1] to it.groupValues[2] }.toList()
+        if (hls == null) {
+            android.util.Log.w("MirrorsApi", "datavex: hls not found, len=${html.length}")
+            return null
+        }
+        android.util.Log.i("MirrorsApi", "datavex parsed: title=$title hls=${maskUrl(hls)?.take(70)} dash=${dash != null} audio=${audioNames.size} cc=${cc.size}")
+        return CollapsStreams(title ?: "", hls, dash, audioNames, cc)
+    }
+
+    /** RU→латиница для поиска Collaps (поиск работает по origin_name — латинице). */
+    fun translitRuToLat(s: String): String {
+        val map = mapOf('а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ё' to "e",
+            'ж' to "zh", 'з' to "z", 'и' to "i", 'й' to "y", 'к' to "k", 'л' to "l", 'м' to "m", 'н' to "n",
+            'о' to "o", 'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t", 'у' to "u", 'ф' to "f", 'х' to "kh",
+            'ц' to "ts", 'ч' to "ch", 'ш' to "sh", 'щ' to "shch", 'ъ' to "", 'ы' to "y", 'ь' to "", 'э' to "e",
+            'ю' to "yu", 'я' to "ya")
+        val sb = StringBuilder()
+        for (ch in s) {
+            val v = map[ch.lowercaseChar()]
+            when {
+                v != null -> sb.append(if (ch.isUpperCase()) v.replaceFirstChar { it.uppercase() } else v)
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString().replace(Regex("\\s+"), " ").trim()
     }
 }

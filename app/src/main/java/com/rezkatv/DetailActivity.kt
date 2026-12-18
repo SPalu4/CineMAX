@@ -42,6 +42,7 @@ class DetailActivity : Activity() {
     private var mirrorsBusy = false
     private var mPlayers: List<MirrorsApi.MirrorPlayer> = emptyList()
     private var mAlloha: MirrorsApi.AllohaIframe? = null
+    private var mCollaps: MirrorsApi.CollapsStreams? = null
     private var mTransId: Int? = null
     private var mStreams: List<StreamQuality> = emptyList()
 
@@ -65,6 +66,7 @@ class DetailActivity : Activity() {
         super.onCreate(savedInstanceState)
         // Диагностика зеркал без UI: adb shell am start -n com.rezkatv/.DetailActivity --es diag_title "Рокки Это Я"
         intent.getStringExtra("diag_title")?.let { runMirrorsDiag(it); finish(); return }
+        intent.getStringExtra("diag_url")?.let { runUrlDiag(it); finish(); return }
         val url = intent.getStringExtra("url") ?: run { finish(); return }
 
         val rootBg = LinearLayout(this).apply {
@@ -520,6 +522,33 @@ class DetailActivity : Activity() {
         }
     }
 
+    /**_diag: fetch произвольного URL сетевым стеком приложения — изучение embed-страниц (лог «UrlDiag»).*/
+    private fun runUrlDiag(url: String) {
+        Thread {
+            val dir = getExternalFilesDir(null)
+            try {
+                android.util.Log.i("UrlDiag", "=== fetch: ${MirrorsApi.maskUrl(url)} ===")
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126 Safari/537.36")
+                c.setRequestProperty("Referer", "https://apicollaps.cc/")
+                c.connectTimeout = 15000; c.readTimeout = 20000
+                val code = c.responseCode
+                val body = (if (code in 200..399) c.inputStream else c.errorStream)?.bufferedReader()?.readText() ?: ""
+                android.util.Log.i("UrlDiag", "HTTP $code len=${body.length}")
+                android.util.Log.i("UrlDiag", "headers: " + c.headerFields.entries.joinToString("; ") { (k, v) -> "$k=${v?.joinToString(",")?.take(80)}" })
+                dir?.let { java.io.File(it, "url_diag.html").writeText(body) }
+                for (m in listOf("fileList", "hlsSource", "m3u8", ".mp4", "playerjs", "sources", "video", "translation", "404", "eval", "atob", "JSON")) {
+                    val cnt = Regex(Regex.escape(m)).findAll(body).count()
+                    if (cnt > 0) android.util.Log.i("UrlDiag", "marker '$m': ${cnt}x")
+                }
+                android.util.Log.i("UrlDiag", "head: " + body.take(1200).replace('\n', ' '))
+            } catch (e: Exception) {
+                android.util.Log.e("UrlDiag", "fetch failed: ${e.javaClass.simpleName}: ${e.message?.take(150)}")
+            }
+            android.util.Log.i("UrlDiag", "=== done ===")
+        }.start()
+    }
+
     /**_diag: полный конвейер зеркал по названию — для автотеста через adb (лог «MirrorsDiag»).*/
     private fun runMirrorsDiag(title: String) {
         Thread {
@@ -616,6 +645,65 @@ class DetailActivity : Activity() {
                         )
                     }
                 }
+                // 4) Компонент-проверки build100 (T11.2/T11.3/T11.5): IdResolver round-trip,
+                //    checkAllohaIframe, kinoboxPlayers + availability первого зеркала
+                try {
+                    val t2 = title
+                    IdResolver.put(this, t2, found?.year, found?.kpId, found?.imdbId, found?.type ?: ContentType.UNKNOWN)
+                    val cached = IdResolver.find(this, t2, null)
+                    android.util.Log.i("MirrorsDiag", "IdResolver round-trip: ${cached?.let { "kp=${it.kp} imdb=${it.imdb} type=${it.type}" } ?: "MISS"}")
+                    android.util.Log.i("MirrorsDiag", "namesMatch: exact=${IdResolver.namesMatch(t2, t2)} contain=${IdResolver.namesMatch(t2, t2 + " 720p")} other=${IdResolver.namesMatch(t2, "Гарри Поттер")}")
+                    if (iframe != null) {
+                        val (st, snip) = MirrorsApi.checkAllohaIframe(iframe)
+                        android.util.Log.i("MirrorsDiag", "checkAllohaIframe -> $st snip=${snip?.take(80)?.replace('\n', ' ')}")
+                    }
+                    val kpT = found?.kpId
+                    if (kpT != null && kpT > 0) {
+                        // Kinobox — отдельно (EOF не должен обрывать остальные проверки); 1 retry для подтверждения
+                        repeat(2) { attempt ->
+                            try {
+                                val players = MirrorsApi.kinoboxPlayers(kpT)
+                                android.util.Log.i("MirrorsDiag", "kinoboxPlayers(kp=$kpT, attempt=$attempt): ${players.size} -> ${players.joinToString { it.type }}")
+                                players.firstOrNull()?.iframeUrl?.let { u ->
+                                    val st2 = MirrorsApi.checkAvailability(u)
+                                    android.util.Log.i("MirrorsDiag", "kinobox[0] availability -> $st2")
+                                }
+                            } catch (e: Exception) {
+                                android.util.Log.e("MirrorsDiag", "kinoboxPlayers attempt=$attempt failed: ${e.javaClass.simpleName}: ${e.message?.take(100)}")
+                            }
+                        }
+                        // Collaps — запасной источник (apicollaps.cc)
+                        try {
+                            val cols = MirrorsApi.collapsList(kpT)
+                            android.util.Log.i("MirrorsDiag", "collapsList(kp=$kpT): ${cols.size} -> ${cols.joinToString { it.take(70) }}")
+                            cols.firstOrNull()?.let { u ->
+                                val st3 = MirrorsApi.checkAvailability(u)
+                                android.util.Log.i("MirrorsDiag", "collaps[0] availability -> $st3")
+                            }
+                        } catch (e: Exception) {
+                            android.util.Log.e("MirrorsDiag", "collapsList failed: ${e.javaClass.simpleName}: ${e.message?.take(100)}")
+                        }
+                    } else android.util.Log.i("MirrorsDiag", "kinoboxPlayers: нет kp — пропуск")
+                    // Collaps полная цепочка (НЕ зависит от kp): поиск по названию -> embed -> datavexParse
+                    try {
+                        var items = MirrorsApi.collapsItems(name = title)
+                        if (items.isEmpty()) {
+                            val lat = MirrorsApi.translitRuToLat(title)
+                            if (lat.isNotBlank() && lat != title) items = MirrorsApi.collapsItems(name = lat)
+                        }
+                        val best = MirrorsApi.bestCollapsMatch(items, title, null)
+                        android.util.Log.i("MirrorsDiag", "collapsItems: ${items.size}, exact=${best?.name} (${best?.originName}) ${best?.year} type=${best?.type} kp=${best?.kpId}")
+                        val bestUrl = best?.iframeUrl
+                        if (bestUrl != null) {
+                            val (st, html) = MirrorsApi.checkAllohaIframe(bestUrl, listOf("makePlayer", "master.m3u8"))
+                            android.util.Log.i("MirrorsDiag", "collaps embed -> $st len=${html.length}")
+                            if (st == SourceStatus.AVAILABLE) {
+                                val cs = MirrorsApi.datavexParse(html)
+                                android.util.Log.i("MirrorsDiag", "datavexParse: hls=${cs?.hls?.let { MirrorsApi.maskUrl(it)?.take(90) }} audio=${cs?.audioNames} cc=${cs?.cc?.size}")
+                            }
+                        } else android.util.Log.i("MirrorsDiag", "collaps: no exact match for '$title' (items=${items.size})")
+                    } catch (e: Exception) { android.util.Log.e("MirrorsDiag", "collaps chain failed: ${e.javaClass.simpleName}") }
+                } catch (e: Exception) { android.util.Log.e("MirrorsDiag", "component checks failed", e) }
                 android.util.Log.i("MirrorsDiag", "=== diag done ===")
             } catch (e: Exception) {
                 android.util.Log.e("MirrorsDiag", "diag failed", e)
@@ -628,54 +716,121 @@ class DetailActivity : Activity() {
         if (mirrorsBusy) return
         mirrorsBusy = true
         progress.visibility = View.VISIBLE
-        statusView.text = "Зеркала: поиск «${movie.title}»..."
+        statusView.text = "Зеркала: резолв ID..."
         Thread {
             try {
-                var viaName = false
+                // T11.3 (Астра §Q3): цепочка ID — карточка → локальный кэш → поиск Alloha → unresolved.
+                var kp = movie.kinopoiskId.takeIf { it > 0 }
+                var imdb = movie.imdbId.takeIf { it.isNotBlank() }
                 var found: MirrorsApi.AllohaFound? = null
-                // 1) Alloha по id карточки, если он есть
-                var iframeUrl: String? = null
-                val kp = movie.kinopoiskId.takeIf { it > 0 }
-                val imdb = movie.imdbId.takeIf { it.isNotBlank() }
-                if (kp != null || imdb != null) {
-                    iframeUrl = try { MirrorsApi.allohaIndex(kp, imdb) } catch (e: Exception) {
-                        android.util.Log.w("MirrorsApi", "allohaIndex(id) failed", e); null }
+                var unresolved = false
+                if (kp == null && imdb.isNullOrBlank()) {
+                    IdResolver.find(this, movie.title, null)?.let { (k, i, t) ->
+                        if (k > 0 || i.isNotBlank()) {
+                            kp = k.takeIf { it > 0 }; imdb = i.takeIf { it.isNotBlank() }
+                        }
+                    }
                 }
-                // 2) Стённая карточка без id — поиск Alloha по названию (как в стороннем приложении)
-                if (iframeUrl == null) {
-                    viaName = true
+                if (kp == null && imdb.isNullOrBlank()) {
+                    runOnUiThread { statusView.text = "Зеркала: поиск Alloha по названию..." }
                     found = try { MirrorsApi.allohaSearch(movie.title) } catch (e: Exception) {
                         android.util.Log.w("MirrorsApi", "allohaSearch failed", e); null }
                     if (found == null && movie.title.any { it in 'A'..'Z' || it in 'a'..'z' }) {
                         val ru = FilmixApi.translitToRu(movie.title)
                         if (ru.isNotBlank() && ru != movie.title) {
-                            android.util.Log.i("MirrorsApi", "allohaSearch retry ru '$ru'")
-                            found = try { MirrorsApi.allohaSearch(ru) } catch (e: Exception) {
-                                android.util.Log.w("MirrorsApi", "allohaSearch(ru) failed", e); null }
+                            found = try { MirrorsApi.allohaSearch(ru) } catch (e: Exception) { null }
                         }
                     }
-                    iframeUrl = found?.iframe
-                }
-                // 3) Kinobox-зеркала: по id карточки или по id, найденному поиском
-                val kpForKb = kp ?: found?.kpId
-                mPlayers = if (kpForKb != null && kpForKb > 0) {
-                    try { MirrorsApi.kinoboxPlayers(kpForKb) } catch (e: Exception) {
-                        android.util.Log.w("MirrorsApi", "kinobox failed", e); emptyList()
+                    // T11.0 (Астра §Q3): проверка совпадения названия — не форсим первый результат
+                    if (found != null && !IdResolver.namesMatch(movie.title, found.name)) {
+                        android.util.Log.i("MirrorsApi", "name mismatch: '${movie.title}' vs '${found.name}' -> unresolved")
+                        found = null
                     }
+                    if (found != null) {
+                        IdResolver.put(this, found.name, found.year, found.kpId, found.imdbId, found.type)
+                        kp = found.kpId
+                        imdb = found.imdbId
+                    } else unresolved = true
+                }
+                // T11.1 (Астра §Q2): Kinobox = metadata-адаптер (список зеркал), НЕ авто-поток
+                val kpNow = kp
+                mPlayers = if (kpNow != null && kpNow > 0) {
+                    try { MirrorsApi.kinoboxPlayers(kpNow) } catch (e: Exception) {
+                        android.util.Log.w("MirrorsApi", "kinobox failed", e); emptyList() }
                 } else emptyList()
-                mAlloha = iframeUrl?.let { try { MirrorsApi.parseIframe(it) } catch (e: Exception) {
-                    android.util.Log.w("MirrorsApi", "iframe parse failed", e); null } }
+                // T11.2 (Астра §Q1): iframe Alloha — как пришёл из API; одна проверка доступности;
+                // NOT_FOUND => источник отключён, без повторов и перебора хостов
+                var iframeUrl: String? = found?.iframe
+                if (iframeUrl == null && (kp != null || !imdb.isNullOrBlank())) {
+                    iframeUrl = try { MirrorsApi.allohaIndex(kp, imdb) } catch (e: Exception) {
+                        android.util.Log.w("MirrorsApi", "allohaIndex(id) failed", e); null }
+                }
+                var allohaStatus: SourceStatus? = null
+                mAlloha = null
+                if (iframeUrl != null) {
+                    val (st, _) = MirrorsApi.checkAllohaIframe(iframeUrl)
+                    allohaStatus = st
+                    if (st == SourceStatus.AVAILABLE) {
+                        mAlloha = try { MirrorsApi.parseIframe(iframeUrl) } catch (e: Exception) {
+                            android.util.Log.w("MirrorsApi", "iframe parse failed", e); null }
+                    }
+                }
+                // T11.1/T11.4 (поле 18.12): Collaps = каталог+источник (Kinobox EOF от стика).
+                // Астра §Q3 вариант A: каталог отдаёт kp/imdb/type — TMDb/скрейпинг не нужны.
+                var collapsStatus: SourceStatus = SourceStatus.UNSUPPORTED
+                mCollaps = null
+                var collName: String? = null
+                try {
+                    var items = MirrorsApi.collapsItems(name = movie.title)
+                    if (items.isEmpty() && movie.title.any { it.code in 0x400..0x4FF }) {
+                        val lat = MirrorsApi.translitRuToLat(movie.title)
+                        if (lat.isNotBlank() && lat != movie.title) items = MirrorsApi.collapsItems(name = lat)
+                    }
+                    if (items.isEmpty() && kpNow != null && kpNow > 0) items = MirrorsApi.collapsItems(kp = kpNow)
+                    val best = MirrorsApi.bestCollapsMatch(items, movie.title, null)
+                    android.util.Log.i("MirrorsApi", "collaps: items=${items.size}, exact=${best?.name} (${best?.originName})")
+                    if (best?.iframeUrl != null) {
+                        IdResolver.put(this, best.name, best.year, best.kpId, best.imdbId,
+                            if (best.type == "serial" || best.type == "tv" || best.type == "series") ContentType.SERIES else ContentType.MOVIE)
+                        val (st, html) = MirrorsApi.checkAllohaIframe(best.iframeUrl!!, listOf("makePlayer", "master.m3u8"))
+                        collapsStatus = st
+                        if (st == SourceStatus.AVAILABLE) {
+                            mCollaps = MirrorsApi.datavexParse(html)
+                            collName = best.name
+                            if (mCollaps == null) collapsStatus = SourceStatus.UNSUPPORTED
+                        }
+                    } else collapsStatus = SourceStatus.NOT_FOUND
+                } catch (e: Exception) {
+                    collapsStatus = SourceStatus.NETWORK_ERROR
+                    android.util.Log.w("MirrorsApi", "collaps chain failed: ${e.javaClass.simpleName}")
+                }
                 mTransId = null
                 mStreams = emptyList()
-                val how = if (viaName) "по названию${found?.let { " «${it.name}» ${it.year ?: ""}" } ?: ""}" else "по id"
+                val resolvedInfo = when {
+                    found != null -> "«${found.name}» ${found.year ?: ""} (kp=${found.kpId ?: 0})"
+                    kp != null || !imdb.isNullOrBlank() -> "kp=${kp ?: 0}"
+                    else -> "не резолвится"
+                }
+                val srcInfo = when (allohaStatus) {
+                    SourceStatus.AVAILABLE -> "Alloha AVAILABLE" + (mAlloha?.let { " — ${it.translations.size} озвучек" } ?: "")
+                    SourceStatus.NOT_FOUND -> "Alloha NOT_FOUND (отключён)"
+                    SourceStatus.NETWORK_ERROR -> "Alloha NETWORK_ERROR"
+                    null -> "Alloha: нет iframe"
+                    else -> "Alloha $allohaStatus"
+                }
+                val kbInfo = if (mPlayers.isNotEmpty()) "Kinobox: ${mPlayers.size} ист. [${mPlayers.joinToString { it.type }}]" else "Kinobox: пусто"
+                val colInfo = when {
+                    mCollaps != null -> "Collaps AVAILABLE — ${mCollaps!!.audioNames.size} озвучек"
+                    collapsStatus == SourceStatus.NOT_FOUND -> "Collaps: не найден"
+                    else -> "Collaps $collapsStatus"
+                }
+                val finalText = if (unresolved && mCollaps == null) "Зеркала: не удалось однозначно определить фильм" else
+                    "Зеркала: ${collName ?: resolvedInfo} · $srcInfo · $colInfo · $kbInfo"
+                android.util.Log.i("MirrorsApi", "loadMirrors result: $finalText")
                 runOnUiThread {
                     mirrorsBusy = false
                     progress.visibility = View.GONE
-                    statusView.text = when {
-                        mAlloha != null -> "Зеркала: Alloha готов ($how) — ${mAlloha!!.translations.size} озвучек"
-                        mPlayers.isNotEmpty() -> "Зеркала: найдены ${mPlayers.joinToString { it.type }}, но Alloha не ответила"
-                        else -> "Зеркала: ничего не найдено для «${movie.title}» ($how)"
-                    }
+                    statusView.text = finalText
                     render(movie)
                 }
             } catch (e: Exception) {
@@ -837,7 +992,19 @@ class DetailActivity : Activity() {
         val movie = info ?: return
         if (useMirrors) {
             val iframe = mAlloha
-            if (iframe == null) { statusView.text = "Зеркала не загружены — переключитесь на источник «Зеркала» и подождите"; return }
+            if (iframe == null) {
+                val col = mCollaps
+                if (col == null || col.hls == null) { statusView.text = "Зеркала не загружены — переключитесь на источник «Зеркала» и подождите"; return }
+                // Collaps: master.m3u8 — ExoPlayer нативно держит мульти-озвучку (EXT-X-MEDIA)
+                val payload = StreamQuality("HLS (${col.audioNames.size} озвучек)", col.hls).let { "${it.quality}|${it.url}" }
+                startActivity(Intent(this, PlayerActivity::class.java).apply {
+                    putExtra("streams", payload)
+                    putExtra("title", "${movie.title} [Collaps]")
+                    putExtra("movieKey", progressKey(movie))
+                    putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+                })
+                return
+            }
             if (mStreams.isEmpty()) {
                 statusView.text = "Зеркала: запрос потоков..."
                 playButton.isEnabled = false

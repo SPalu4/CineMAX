@@ -336,7 +336,10 @@ object RezkaApi {
     @Synchronized
     fun ensureSession() {
         if (sessionReady && cookies.isNotEmpty()) return
-        diagnoseTls()
+        // T12b: диагностика TLS/ECH НЕ блокирует выбор сессии — на свежей установке
+        // она выполняла ~90 с (7 тестов + 5 зеркал × 8 с) и убивала 15-секундное
+        // окно рендера каталога. Исследование ECH завершено, гоняем её демоном.
+        Thread({ try { diagnoseTls() } catch (_: Throwable) {} }, "tls-diag").start()
         val candidates = ArrayList<String>()
         // сохранённое с прошлого запуска — пробуем первым (быстрый старт)
         val saved = try { appPrefs()?.getString("mirror", null) } catch (_: Throwable) { null }

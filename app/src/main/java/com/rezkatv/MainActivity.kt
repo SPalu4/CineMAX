@@ -250,9 +250,15 @@ class MainActivity : Activity() {
                 val fItems = filmixItems
                 if (fItems != null) { items = fItems; source = "Filmix" }
             } else {
+                // T12b: Rezka не успела в 15 с — даём grace 20 с на «опаздывающий»
+                // результат (тупые зеркала), затем приоритет Filmix, затем Rezka.
+                synchronized(lock) {
+                    val deadline2 = System.currentTimeMillis() + 20_000
+                    while (!rezkaDone && System.currentTimeMillis() < deadline2) lock.wait(500)
+                }
                 tF.join(45_000)
-                items = filmixItems
-                source = "Filmix"
+                if (filmixItems != null) { items = filmixItems; source = "Filmix" }
+                else if (rezkaItems != null) { items = rezkaItems; source = "Rezka" }
             }
             val finalItems = items
             val src = source
