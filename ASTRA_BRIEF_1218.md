@@ -108,3 +108,25 @@ Q4. Сейчас Filmix на стике фактически мёртв (WAF 403
     каталог живой через Rezka (18+ позиций, постеры грузятся). Есть ли смысл
     дальше вкладываться в Filmix, или приоритет — Detail/Player через rezka-ajax
     (tid-cache уже есть)?
+
+
+## UPDATE #3 (18.12 evening #3): Astra Q1/Q2 applied, results on stick (build92)
+
+### Q2 RESOLVED
+Full stack via debug.Stack() in recover: panic at cinemautls.go:217 -> x/net hpack tables.go:58.
+Root cause: zero-value `var dec hpack.Decoder` (nil dynamic table) in ResolveViaDoH header decoding;
+filmix.gg DoH response contains literal-with-incremental-indexing field -> addEntry writes to nil map.
+Fix: `dec := hpack.NewDecoder(4096, nil)`. Verified: no panic line in build92 log; ECH dial filmix.gg OK.
+
+### Q1 applied (one param at a time, serialized stages)
+GoH2 now logs stage1 (ech b64len + public_name from cfg), stage2 (ip), stage3 (status/len/cf-ray).
+Result on stick: stage3 `STATUS 0 len=11` with outer=cloudflare.com (cfg has NO public_name -> empty).
+Handshake OK, but CF returns no HTTP response at all on stick, while PC probe with SAME Go code
+gets full 403 + cf-ray. => difference is stick-network side (TSPU interfering with h2 data after
+handshake), NOT ECH params / outer SNI / parallelism. DIAG h1proto on stick now also returns
+OK(102ms) alpn=h2 + SETTINGS-only (new AAR has the method; reflection found it).
+
+### Q3/Q4 decision (per Astra)
+Filmix marked unavailable on this network: filmixDead session-cache set after failed-all-attempts;
+no long retries. Next task T9: Detail/Player via rezka-ajax (allowed path), premium-wall recognition,
+player test on accessible stream, back-navigation to detail screen.

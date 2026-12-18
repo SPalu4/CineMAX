@@ -294,16 +294,24 @@ object FilmixApi {
         // Reflection: со старым AAR метод отсутствует — молча пропускаем.
         runCatching {
             val reqPath = if (path.startsWith("http")) (java.net.URI(path).path ?: "/") else if (path.isBlank()) "/" else path
-            val ech = Cinemautls.fetchECH("filmix.biz")?.substringBefore(",")
-            val ip = Cinemautls.resolveHost("filmix.biz")?.substringBefore(",")?.trim()
-            if (!ech.isNullOrBlank() && !ip.isNullOrBlank()) {
+            // Q1 (Астра): outer SNI = public_name из САМОГО ECH-конфига (согласованность
+            // параметров成功的 dialChromeECH), а не захардкоженный cloudflare-ech.com.
+            val echFull = Cinemautls.fetchECH("filmix.biz") ?: ""
+            val ech = echFull.substringBefore(",")
+            val outerFromCfg = echFull.substringAfter(",", "").trim()
+            val outer = outerFromCfg.ifBlank { "cloudflare.com" }
+            android.util.Log.e("FilmixApi", "GoH2 stage1 ech: b64len=${ech.length} outerFromCfg=$outerFromCfg")
+            val ip = Cinemautls.resolveHost("filmix.biz")?.substringBefore(",")?.trim() ?: ""
+            android.util.Log.e("FilmixApi", "GoH2 stage2 ip: $ip")
+            if (!ech.isNullOrBlank() && ip.isNotBlank()) {
                 val m = Cinemautls::class.java.getMethod("fetchH2Page",
                     String::class.java, String::class.java, String::class.java,
                     String::class.java, String::class.java, String::class.java)
-                val out = m.invoke(null, "$ip:443", ech, "cloudflare-ech.com", "filmix.biz", reqPath,
+                val out = m.invoke(null, "$ip:443", ech, outer, "filmix.biz", reqPath,
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36") as String
                 val st = out.lineSequence().firstOrNull()?.take(24) ?: "?"
-                android.util.Log.e("FilmixApi", "GoH2 $reqPath -> $st len=${out.length}")
+                val cfRay = out.lineSequence().firstOrNull { it.startsWith("cf-ray:") } ?: ""
+                android.util.Log.e("FilmixApi", "GoH2 stage3 $reqPath -> $st len=${out.length} $cfRay")
                 if (out.contains("shortstory")) return out
                 lastErr = "goH2:$st"
             }

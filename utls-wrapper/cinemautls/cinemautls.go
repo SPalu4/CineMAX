@@ -19,6 +19,7 @@ import (
 	hpack "golang.org/x/net/http2/hpack"
 
 	utls "github.com/refraction-networking/utls"
+	"runtime/debug"
 )
 
 
@@ -27,7 +28,7 @@ import (
 func guardStr(fn func() (out string)) (out string) {
 	defer func() {
 		if r := recover(); r != nil {
-			out = "ERR panic: " + fmt.Sprint(r)
+			out = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack())
 		}
 	}()
 	return fn()
@@ -51,7 +52,7 @@ type ChromeConn struct {
 // DialChrome открывает TCP и выполняет uTLS-handshake с профилем HelloChrome_Auto.
 // serverName — SNI (обычно host без порта).
 func DialChrome(addr, serverName string) (retConn *ChromeConn, retErr error) {
-	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v", r) } }()
+	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v\n%s", r, string(debug.Stack())) } }()
 	raw, err := net.DialTimeout("tcp", addr, 15*time.Second)
 	if err != nil {
 		return nil, err
@@ -118,7 +119,7 @@ func (c *ChromeConn) Version() string {
 // VerifyPeerCert проверяет цепочку сертификата штатными средствами Go.
 // (uTLS не верифицирует сам — это делает приложение.)
 func VerifyPeerCert(c *ChromeConn) (retErr error) {
-	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v", r) } }()
+	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v\n%s", r, string(debug.Stack())) } }()
 	cs := c.tls.ConnectionState()
 	if len(cs.PeerCertificates) == 0 {
 		return errors.New("no peer certificates")
@@ -151,7 +152,7 @@ func (c *ChromeConn) NegotiatedProtocol() string { return c.tls.ConnectionState(
 // ResolveHost возвращает IP-адреса хоста (A/AAAA), склеенные через ", " —
 // диагностика CF-блоков на стике. (gobind не экспортирует []string в этой версии.)
 func ResolveHost(host string) (retOut string) {
-	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) } }()
+	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack()) } }()
 	addrs, err := net.LookupHost(host)
 	if err != nil {
 		return "ERR: " + err.Error()
@@ -170,7 +171,7 @@ func ResolveHost(host string) (retOut string) {
 // uTLS Chrome) — ISP-DNS на стике травит фейковые IP для filmix-доменов.
 // Возвращает IPv4 через ", " или "ERR: ...".
 func ResolveViaDoH(host string) (retOut string) {
-	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) } }()
+	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack()) } }()
 	cc, err := DialChrome("1.1.1.1:443", "cloudflare-dns.com")
 	if err != nil {
 		return "ERR dial: " + err.Error()
@@ -199,7 +200,7 @@ func ResolveViaDoH(host string) (retOut string) {
 	})
 
 	var body bytes.Buffer
-	var dec hpack.Decoder
+	dec := hpack.NewDecoder(4096, nil) // Q2-фикс: zero-value Decoder = nil dynamic table -> panic на literal-индексированном поле
 ReadLoop:
 	for {
 		f, err := fr.ReadFrame()
@@ -254,7 +255,7 @@ func DecodeECH(b64 string) ([]byte, error) { return base64.StdEncoding.DecodeStr
 
 // DialChromeECH2 — вариант с уже декодированным конфигом.
 func DialChromeECH2(addr string, ech []byte, outerSNI string) (retConn *ChromeConn, retErr error) {
-	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v", r) } }()
+	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v\n%s", r, string(debug.Stack())) } }()
 	pubName := outerSNI
 	if pubName == "" {
 		pubName = parseECHPublicName(ech)
@@ -280,7 +281,7 @@ func DialChromeECH2(addr string, ech []byte, outerSNI string) (retConn *ChromeCo
 // FetchECH возвращает ECHConfigList домена из DNS SVCB/HTTPS записи:
 // "base64(ech),publicName" или "ERR ...".
 func FetchECH(host string) (retOut string) {
-	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) } }()
+	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack()) } }()
 	body := dohQuery("/dns-query?name=" + host + "&type=65", host)
 	if strings.HasPrefix(body, "ERR") {
 		return body
@@ -329,7 +330,7 @@ func parseECHPublicName(ech []byte) string {
 // DialChromeECH — uTLS Chrome с реальным ECHConfig: внешний SNI = publicName
 // ( TSPU видит безобидное CF-имя ), внутренний SNI расшифровывает CF-край.
 func DialChromeECH(addr, echB64, outerSNI string) (retConn *ChromeConn, retErr error) {
-	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v", r) } }()
+	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v\n%s", r, string(debug.Stack())) } }()
 	ech, err := base64.StdEncoding.DecodeString(echB64)
 	if err != nil {
 		return nil, err
@@ -411,7 +412,7 @@ ReadLoop:
 // Позволяет отличить: (а) CF отвечает h1-статусом → туннель жив, дело в h2-слое;
 // (б) немедленный EOF/close → край рвёт conn независимо от HTTP-версии.
 func FetchH1(addr, echB64, outerSNI, host, path string) (retOut string) {
-	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) } }()
+	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack()) } }()
 	t0 := time.Now()
 	c, err := DialChromeECH(addr, echB64, outerSNI)
 	if err != nil {
@@ -446,7 +447,7 @@ func FetchH1(addr, echB64, outerSNI, host, path string) (retOut string) {
 // DialChromeECHProto — ECH-dial с настраиваемым ALPN ("h2,http/1.1" или только "http/1.1").
 // Нужно, чтобы проверить ответ CF-края честным HTTP/1.1 через тот же ECH-туннель.
 func DialChromeECHProto(addr string, ech []byte, outerSNI string, protos string) (retConn *ChromeConn, retErr error) {
-	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v", r) } }()
+	defer func() { if r := recover(); r != nil { retErr = fmt.Errorf("panic: %v\n%s", r, string(debug.Stack())) } }()
 	pubName := outerSNI
 	if pubName == "" {
 		pubName = parseECHPublicName(ech)
@@ -476,7 +477,7 @@ func DialChromeECHProto(addr string, ech []byte, outerSNI string, protos string)
 // FetchH1Proto — диагностика (Астра 18.12): сырой HTTP/1.1 через ECH-туннель
 // с заданным ALPN. Возвращает "OK <мс>|alpn=...|<заголовки>", ошибки — "ERR ...".
 func FetchH1Proto(addr, echB64, outerSNI, host, path, protos string) (retOut string) {
-	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) } }()
+	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack()) } }()
 	t0 := time.Now()
 	ech, err := base64.StdEncoding.DecodeString(echB64)
 	if err != nil {
@@ -519,7 +520,7 @@ func FetchH1Proto(addr, echB64, outerSNI, host, path, protos string) (retOut str
 // (проверка WAF-гипотезы: 403 от минимального набора можд быть из-за заголовков).
 // Возвращает "STATUS <код>\n<заголовки>\n\n<тело>" либо "ERR ...".
 func FetchH2Page(addr, echB64, outerSNI, authority, path, userAgent string) (retOut string) {
-	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) } }()
+	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack()) } }()
 	ech, err := base64.StdEncoding.DecodeString(echB64)
 	if err != nil {
 		return "ERR b64: " + err.Error()
@@ -618,7 +619,7 @@ done:
 
 // HostFromAddr выделяет host из "host:port".
 func HostFromAddr(addr string) (retOut string) {
-	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) } }()
+	defer func() { if r := recover(); r != nil { retOut = "ERR panic: " + fmt.Sprint(r) + "\n" + string(debug.Stack()) } }()
 	if i := strings.LastIndex(addr, ":"); i >= 0 {
 		return addr[:i]
 	}
