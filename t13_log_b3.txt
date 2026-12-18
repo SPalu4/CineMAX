@@ -1,0 +1,263 @@
+--------- beginning of main
+12-18 18:29:35.316  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1345 onStartInput(EditorInfo{EditorInfo{packageName=com.rezkatv, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-18 18:29:35.319  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 1, locked = false
+12-18 18:29:35.322 30748 30748 D AndroidRuntime: Shutting down VM
+12-18 18:29:35.777 26411 26411 I cast_shell: [1218/182935.777851:INFO:service_base.h(78)] Size of the map for type AuthTokenResponse is 0
+12-18 18:29:35.888 26411 26411 I cast_shell: [1218/182935.887842:INFO:service_base.h(246)] Container sizes for type CloudSetting are (session_info_map: 0), (topic_info_map: 21), (pending_events: 0).
+12-18 18:29:36.429 26411 26438 I cast_shell: [1218/182936.429361:INFO:wifi_frame_histogram_capturer.cc(406)] No histogram or IOCTL data
+12-18 18:29:36.435 26411 26438 I cast_shell: [1218/182936.435443:INFO:wifi_util.cc(197)] Current wifi TDLS peers:
+12-18 18:29:36.435 26411 26438 I cast_shell: [1218/182936.435698:INFO:wifi_util.cc(199)] 	No peers:
+12-18 18:29:36.445 26411 26411 I cast_shell: [1218/182936.445295:INFO:metrics_recorder.cc(193)] Record action: Cast.CecHdmiInputState.Active
+12-18 18:29:36.445 26411 26411 I cast_shell: [1218/182936.445499:INFO:metrics_recorder.cc(193)] Record action: Cast.CecStandby.On
+12-18 18:29:36.688 26411 26411 I cast_shell: [1218/182936.687890:INFO:metrics_stat_logger.cc(38)] Metrics stat for the past 60 secs : total=11
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] AppRunning=1
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.CecHdmiInputState.Active=1
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.CecStandby.On=1
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.ConnectionType.Wifi=1
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.Discovery.Mdns.Request.AppId.In=2
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.Discovery.Mdns.Request.In=4
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.Discovery.Mdns.Request.Namespace.In=2
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.Discovery.Mdns.Response.Error.NamespaceNotSupported=2
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.Discovery.Mdns.Response.Out=2
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.Discovery.Mdns.Response.Suppressed=2
+12-18 18:29:36.688 26411 26411 I cast_shell: [metrics_stat_logger] Cast.Network.CheckIn=1
+12-18 18:29:37.173 30758 30758 I AVUtils : createInstance(32bit) : _ZN7android19createExtendedUtilsEv
+12-18 18:29:37.184 30758 30758 I AVUtils : createInstance(32bit) : _ZN7android19createExtendedUtilsEv
+12-18 18:29:37.184 30758 30758 I AVUtils : Opened libavenhancements.so
+12-18 18:29:37.185 30758 30758 I AVUtils : symbol _ZN7android19createExtendedUtilsEv found:  (null)
+12-18 18:29:37.185 30758 30758 I AVUtils : CREATE function success
+12-18 18:29:37.185 30758 30758 I AVUtils : Opened libavenhancements.so
+12-18 18:29:37.185 30758 30758 I AVUtils : symbol _ZN7android19createExtendedUtilsEv found:  (null)
+12-18 18:29:37.185 30758 30758 I AVUtils : CREATE function success
+12-18 18:29:37.185 30758 30758 I AVUtils : createInstance(32bit) : _ZN7android19createExtendedUtilsEv
+12-18 18:29:37.185 30758 30758 I AVUtils : symbol _ZN7android19createExtendedUtilsEv found:  (null)
+12-18 18:29:37.185 30758 30758 I AVUtils : CREATE function success
+12-18 18:29:37.186 30758 30758 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-18 18:29:37.457 30758 30758 W app_process: Using default instruction set features for ARM CPU variant (cortex-a9) using conservative defaults
+12-18 18:29:37.461 30758 30758 I app_process: The ClassLoaderContext is a special shared library.
+12-18 18:29:37.544 30758 30758 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-18 18:29:37.545 30758 30758 I Input   : injectKeyEvent: KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=47757717, downTime=47757717, deviceId=-1, source=0x101 }
+12-18 18:29:37.547  3189  3799 D WindowManager: interceptKeyTq keycode=23 interactive=true keyguardActive=false policyFlags=2b000000
+12-18 18:29:37.547  3189  3799 D WindowManager: set light close
+--------- beginning of system
+12-18 18:29:37.551  3189  3259 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=false
+12-18 18:29:37.551  3189  3259 D WindowManager: interceptKeyTi keyCode=23 down=true repeatCount=0 keyguardOn=false mHomePressed=false canceled=false
+12-18 18:29:37.560 30758 30758 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=47757717, downTime=47757717, deviceId=-1, source=0x101 }
+12-18 18:29:37.561  3189  3799 D WindowManager: interceptKeyTq keycode=23 interactive=true keyguardActive=false policyFlags=2b000000
+12-18 18:29:37.561  3189  3799 D WindowManager: set light open
+12-18 18:29:37.562  3189  3259 D WindowManager: interceptKeyTi keyCode=23 down=false repeatCount=0 keyguardOn=false mHomePressed=false canceled=false
+12-18 18:29:37.593  3189  3200 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:29:37.594  2979  5195 I audio-subMixingFactory: ++++[usecase_change_validate_l_sm:1269],continuous:0 dev masks:0, out masks:0, out usecase [0]PCM_NORMAL
+12-18 18:29:37.594  2979  5195 I audio-subMixingFactory: ----[usecase_change_validate_l_sm:1309], continuous:0 dev masks:0x1, out masks:0x1, out usecase [0]PCM_NORMAL
+12-18 18:29:37.594  2979  5195 I aml_audio_port: get_input_port_index(), samplerate 48000
+12-18 18:29:37.594  2979  5195 D aml_audio_port: [new_input_port:311] inport:[0]PCM_SYSTEM, rbuf size:6144, direct_on:0, format:0x1, rate:48000
+12-18 18:29:37.594  2979  5195 I amlaudioMixer: [init_mixer_input_port:156] input port:[0]PCM_SYSTEM, size 384 frames, frame_write_sum:173129728
+12-18 18:29:37.594  2979  5195 I aml_audio_port: get_input_port_index(), samplerate 48000
+12-18 18:29:37.594  2979  5195 I audio-subMixingFactory: [mixer_aux_buffer_write_sm:1122] stream 0xea3f9000 input port:[0]PCM_SYSTEM
+12-18 18:29:37.594  2979  5195 I audio-subMixingFactory: padding_bytes 16384
+12-18 18:29:37.594 30758 30758 D AndroidRuntime: Shutting down VM
+12-18 18:29:37.594  2979  5195 I amlaudioMixer: [mixer_write_inport:274] input port:[0]PCM_SYSTEM is active now
+12-18 18:29:37.594  2979  5195 I audio-subMixingFactory: padding_bytes 14336
+12-18 18:29:37.594  2979  5195 I audio-subMixingFactory: padding_bytes 12288
+12-18 18:29:37.594  2979  5195 I audio-subMixingFactory: padding_bytes 10240
+12-18 18:29:37.610  2979  5195 I audio-subMixingFactory: padding_bytes 8192
+12-18 18:29:37.618  2979  5195 I audio-subMixingFactory: padding_bytes 6144
+12-18 18:29:37.629  2979  5195 I audio-subMixingFactory: padding_bytes 4096
+12-18 18:29:37.645  2979  5195 I audio-subMixingFactory: padding_bytes 2048
+12-18 18:29:37.674 30697 30706 W System  : A resource failed to call end. 
+12-18 18:29:37.675  2979  5195 W amlaudioMixer: mixer_get_presentation_position(), not valid now
+12-18 18:29:38.200 30697 30768 I MirrorsApi: allohaSearch('Ð’Ð¾'): {"status":"error","error_info":"not movie"}
+12-18 18:29:38.570 30697 30706 W System  : A resource failed to call end. 
+12-18 18:29:39.154 30697 30768 I MirrorsApi: collapsItems(kp=null, name=Ð’Ð¾): {"total":9751,"prev_page":null,"next_page":"https://api.bhcesh.me/list?page=2&token=4c250f7ac0a8c8a658c789186b9a58a5&kinopoisk_id=0&name=%D0%92%D0%BE","results":[{"id":95358,"name":"Ð’Ð¾Ñ€ ÑÐ±ÐµÐ¶Ð°Ð» 2","typ
+12-18 18:29:39.296 30697 30768 I MirrorsApi: collaps: items=20, exact=null (null)
+12-18 18:29:39.296 30697 30768 I MirrorsApi: loadMirrors result: Ð—ÐµÑ€ÐºÐ°Ð»Ð°: Ð½Ðµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¾Ð´Ð½Ð¾Ð·Ð½Ð°Ñ‡Ð½Ð¾ Ð¾Ð¿Ñ€ÐµÐ´ÐµÐ»Ð¸Ñ‚ÑŒ Ñ„Ð¸Ð»ÑŒÐ¼
+12-18 18:29:39.654 26411 30343 I cast_shell: [1218/182939.653929:INFO:ssdp_device.c(101)] SSDP packets sent for 42 seconds = 9
+12-18 18:29:39.729 26411 26472 I cast_shell: [1218/182939.729551:INFO:mdns_app_filter.cc(3550)] Mdns cast queries recently sent: queries=1
+12-18 18:29:40.067 30697 30733 E UTls    : ECH dial filmix.gg via 104.21.14.79 OK: TLS 1.3 alpn=h2
+12-18 18:29:40.232 30697 30733 E UTls    : DIAG h1-over-ECH filmix.gg via 104.21.14.79: write=192 read=40 hex=000012040000000000000300000100000400010000000500ffffff0000040800000000007fff0000 | À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€ï¿½ï¿½ï¿½À€À€À€À€À€À€À€ï¿½À€À€
+12-18 18:29:40.421 30697 30733 E UTls    : DIAG h2-manual-over-ECH filmix.gg via 104.21.14.79: read=66 hex=000012040000000000000300000100000400010000000500ffffff0000040800000000007fff00000000000401000000000000080700000000000000000000000001 ascii=
+12-18 18:29:40.547 30697 30733 E UTls    : DIAG h1proto-over-ECH filmix.gg via 104.21.14.79: OK(125ms) alpn=h2 | À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€ï¿½ï¿½ï¿½À€À€À€À€À€À€À€ï¿½À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€À€
+12-18 18:29:40.591 30697 30733 I com.rezkatv: Rejecting re-init on previously-failed class java.lang.Class<okhttp3.internal.platform.ConscryptPlatform$DisabledHostnameVerifier>: java.lang.NoClassDefFoundError: Failed resolution of: Lorg/conscrypt/ConscryptHostnameVerifier;
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.ConscryptSocketAdapter$Companion$factory$1.matchesSocket(javax.net.ssl.SSLSocket) (ConscryptSocketAdapter.kt:58)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.DeferredSocketAdapter.matchesSocket(javax.net.ssl.SSLSocket) (DeferredSocketAdapter.kt:37)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.platform.AndroidPlatform.configureTlsExtensions(javax.net.ssl.SSLSocket, java.lang.String, java.util.List) (AndroidPlatform.kt:85)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connectTls(okhttp3.internal.connection.ConnectionSpecSelector) (RealConnection.kt:375)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.establishProtocol(okhttp3.internal.connection.ConnectionSpecSelector, int, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:337)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connect(int, int, int, int, boolean, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:209)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findConnection(int, int, int, int, boolean) (ExchangeFinder.kt:226)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findHealthyConnection(int, int, int, int, boolean, boolean) (ExchangeFinder.kt:106)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.http.ExchangeCodec okhttp3.internal.connection.ExchangeFinder.find(okhttp3.OkHttpClient, okhttp3.internal.http.RealInterceptorChain) (ExchangeFinder.kt:74)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.Exchange okhttp3.internal.connection.RealCall.initExchange$okhttp(okhttp3.internal.http.RealInterceptorChain) (RealCall.kt:255)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.ConnectInterceptor.intercept(okhttp3.Interceptor$Chain) (ConnectInterceptor.kt:32)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.cache.CacheInterceptor.intercept(okhttp3.Interceptor$Chain) (CacheInterceptor.kt:95)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.BridgeInterceptor.intercept(okhttp3.Interceptor$Chain) (BridgeInterceptor.kt:83)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(okhttp3.Interceptor$Chain) (RetryAndFollowUpInterceptor.kt:76)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp() (RealCall.kt:201)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.execute() (RealCall.kt:154)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at java.lang.String com.rezkatv.FilmixApi.postForm(java.lang.String, java.lang.String, java.lang.String, java.util.Map) (FilmixApi.kt:447)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at java.util.List com.rezkatv.FilmixApi.search(java.lang.String) (FilmixApi.kt:228)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.loadFilmix$lambda$84(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:865)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.$r8$lambda$WaN2Lm2zEWuzQ0FuA9EyzLvCQpM(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:-1)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity$$ExternalSyntheticLambda10.run() (D8$$SyntheticClass:-1)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void java.lang.Thread.run() (Thread.java:764)
+12-18 18:29:40.591 30697 30733 I com.rezkatv: Caused by: java.lang.ClassNotFoundException: Didn't find class "org.conscrypt.ConscryptHostnameVerifier" on path: DexPathList[[zip file "/data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/base.apk"],nativeLibraryDirectories=[/data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/lib/arm, /data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/base.apk!/lib/armeabi-v7a, /system/lib, /product/lib]]
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at java.lang.Class dalvik.system.BaseDexClassLoader.findClass(java.lang.String) (BaseDexClassLoader.java:134)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String, boolean) (ClassLoader.java:379)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String) (ClassLoader.java:312)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.ConscryptSocketAdapter$Companion$factory$1.matchesSocket(javax.net.ssl.SSLSocket) (ConscryptSocketAdapter.kt:58)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.DeferredSocketAdapter.matchesSocket(javax.net.ssl.SSLSocket) (DeferredSocketAdapter.kt:37)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.platform.AndroidPlatform.configureTlsExtensions(javax.net.ssl.SSLSocket, java.lang.String, java.util.List) (AndroidPlatform.kt:85)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connectTls(okhttp3.internal.connection.ConnectionSpecSelector) (RealConnection.kt:375)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.establishProtocol(okhttp3.internal.connection.ConnectionSpecSelector, int, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:337)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connect(int, int, int, int, boolean, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:209)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findConnection(int, int, int, int, boolean) (ExchangeFinder.kt:226)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findHealthyConnection(int, int, int, int, boolean, boolean) (ExchangeFinder.kt:106)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.http.ExchangeCodec okhttp3.internal.connection.ExchangeFinder.find(okhttp3.OkHttpClient, okhttp3.internal.http.RealInterceptorChain) (ExchangeFinder.kt:74)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.Exchange okhttp3.internal.connection.RealCall.initExchange$okhttp(okhttp3.internal.http.RealInterceptorChain) (RealCall.kt:255)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.ConnectInterceptor.intercept(okhttp3.Interceptor$Chain) (ConnectInterceptor.kt:32)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.cache.CacheInterceptor.intercept(okhttp3.Interceptor$Chain) (CacheInterceptor.kt:95)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.BridgeInterceptor.intercept(okhttp3.Interceptor$Chain) (BridgeInterceptor.kt:83)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(okhttp3.Interceptor$Chain) (RetryAndFollowUpInterceptor.kt:76)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp() (RealCall.kt:201)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.execute() (RealCall.kt:154)
+12-18 18:29:40.591 30697 30733 I com.rezkatv:   at java.lang.String com.rezkatv.FilmixApi.postForm(java.lang.String, java.lang.String, java.lang.String, java.util.Map) (FilmixApi.kt:447)
+12-18 18:29:40.592 30697 30733 I com.rezkatv:   at java.util.List com.rezkatv.FilmixApi.search(java.lang.String) (FilmixApi.kt:228)
+12-18 18:29:40.592 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.loadFilmix$lambda$84(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:865)
+12-18 18:29:40.592 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.$r8$lambda$WaN2Lm2zEWuzQ0FuA9EyzLvCQpM(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:-1)
+12-18 18:29:40.592 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity$$ExternalSyntheticLambda10.run() (D8$$SyntheticClass:-1)
+12-18 18:29:40.592 30697 30733 I com.rezkatv:   at void java.lang.Thread.run() (Thread.java:764)
+12-18 18:29:40.592 30697 30733 I com.rezkatv: 
+12-18 18:29:40.593 30697 30733 I com.rezkatv: Rejecting re-init on previously-failed class java.lang.Class<okhttp3.internal.platform.ConscryptPlatform$DisabledHostnameVerifier>: java.lang.NoClassDefFoundError: Failed resolution of: Lorg/conscrypt/ConscryptHostnameVerifier;
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.ConscryptSocketAdapter$Companion$factory$1.matchesSocket(javax.net.ssl.SSLSocket) (ConscryptSocketAdapter.kt:58)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.DeferredSocketAdapter.matchesSocket(javax.net.ssl.SSLSocket) (DeferredSocketAdapter.kt:37)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.platform.AndroidPlatform.configureTlsExtensions(javax.net.ssl.SSLSocket, java.lang.String, java.util.List) (AndroidPlatform.kt:85)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connectTls(okhttp3.internal.connection.ConnectionSpecSelector) (RealConnection.kt:375)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.establishProtocol(okhttp3.internal.connection.ConnectionSpecSelector, int, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:337)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connect(int, int, int, int, boolean, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:209)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findConnection(int, int, int, int, boolean) (ExchangeFinder.kt:226)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findHealthyConnection(int, int, int, int, boolean, boolean) (ExchangeFinder.kt:106)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.http.ExchangeCodec okhttp3.internal.connection.ExchangeFinder.find(okhttp3.OkHttpClient, okhttp3.internal.http.RealInterceptorChain) (ExchangeFinder.kt:74)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.Exchange okhttp3.internal.connection.RealCall.initExchange$okhttp(okhttp3.internal.http.RealInterceptorChain) (RealCall.kt:255)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.ConnectInterceptor.intercept(okhttp3.Interceptor$Chain) (ConnectInterceptor.kt:32)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.cache.CacheInterceptor.intercept(okhttp3.Interceptor$Chain) (CacheInterceptor.kt:95)
+12-18 18:29:40.593 30697 30706 W System  : A resource failed to call end. 
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.BridgeInterceptor.intercept(okhttp3.Interceptor$Chain) (BridgeInterceptor.kt:83)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(okhttp3.Interceptor$Chain) (RetryAndFollowUpInterceptor.kt:76)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp() (RealCall.kt:201)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.execute() (RealCall.kt:154)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at java.lang.String com.rezkatv.FilmixApi.postForm(java.lang.String, java.lang.String, java.lang.String, java.util.Map) (FilmixApi.kt:447)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at java.util.List com.rezkatv.FilmixApi.search(java.lang.String) (FilmixApi.kt:228)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.loadFilmix$lambda$84(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:865)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.$r8$lambda$WaN2Lm2zEWuzQ0FuA9EyzLvCQpM(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:-1)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity$$ExternalSyntheticLambda10.run() (D8$$SyntheticClass:-1)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void java.lang.Thread.run() (Thread.java:764)
+12-18 18:29:40.593 30697 30733 I com.rezkatv: Caused by: java.lang.ClassNotFoundException: Didn't find class "org.conscrypt.ConscryptHostnameVerifier" on path: DexPathList[[zip file "/data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/base.apk"],nativeLibraryDirectories=[/data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/lib/arm, /data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/base.apk!/lib/armeabi-v7a, /system/lib, /product/lib]]
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at java.lang.Class dalvik.system.BaseDexClassLoader.findClass(java.lang.String) (BaseDexClassLoader.java:134)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String, boolean) (ClassLoader.java:379)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String) (ClassLoader.java:312)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.ConscryptSocketAdapter$Companion$factory$1.matchesSocket(javax.net.ssl.SSLSocket) (ConscryptSocketAdapter.kt:58)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.DeferredSocketAdapter.matchesSocket(javax.net.ssl.SSLSocket) (DeferredSocketAdapter.kt:37)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.platform.AndroidPlatform.configureTlsExtensions(javax.net.ssl.SSLSocket, java.lang.String, java.util.List) (AndroidPlatform.kt:85)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connectTls(okhttp3.internal.connection.ConnectionSpecSelector) (RealConnection.kt:375)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.establishProtocol(okhttp3.internal.connection.ConnectionSpecSelector, int, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:337)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connect(int, int, int, int, boolean, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:209)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findConnection(int, int, int, int, boolean) (ExchangeFinder.kt:226)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findHealthyConnection(int, int, int, int, boolean, boolean) (ExchangeFinder.kt:106)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.http.ExchangeCodec okhttp3.internal.connection.ExchangeFinder.find(okhttp3.OkHttpClient, okhttp3.internal.http.RealInterceptorChain) (ExchangeFinder.kt:74)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.Exchange okhttp3.internal.connection.RealCall.initExchange$okhttp(okhttp3.internal.http.RealInterceptorChain) (RealCall.kt:255)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.ConnectInterceptor.intercept(okhttp3.Interceptor$Chain) (ConnectInterceptor.kt:32)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.cache.CacheInterceptor.intercept(okhttp3.Interceptor$Chain) (CacheInterceptor.kt:95)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.BridgeInterceptor.intercept(okhttp3.Interceptor$Chain) (BridgeInterceptor.kt:83)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(okhttp3.Interceptor$Chain) (RetryAndFollowUpInterceptor.kt:76)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp() (RealCall.kt:201)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.execute() (RealCall.kt:154)
+12-18 18:29:40.593 30697 30733 I com.rezkatv:   at java.lang.String com.rezkatv.FilmixApi.postForm(java.lang.String, java.lang.String, java.lang.String, java.util.Map) (FilmixApi.kt:447)
+12-18 18:29:40.594 30697 30733 I com.rezkatv:   at java.util.List com.rezkatv.FilmixApi.search(java.lang.String) (FilmixApi.kt:228)
+12-18 18:29:40.594 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.loadFilmix$lambda$84(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:865)
+12-18 18:29:40.594 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.$r8$lambda$WaN2Lm2zEWuzQ0FuA9EyzLvCQpM(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:-1)
+12-18 18:29:40.594 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity$$ExternalSyntheticLambda10.run() (D8$$SyntheticClass:-1)
+12-18 18:29:40.594 30697 30733 I com.rezkatv:   at void java.lang.Thread.run() (Thread.java:764)
+12-18 18:29:40.594 30697 30733 I com.rezkatv: 
+12-18 18:29:40.595 30697 30733 I com.rezkatv: Rejecting re-init on previously-failed class java.lang.Class<okhttp3.internal.platform.ConscryptPlatform$DisabledHostnameVerifier>: java.lang.NoClassDefFoundError: Failed resolution of: Lorg/conscrypt/ConscryptHostnameVerifier;
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.ConscryptSocketAdapter$Companion$factory$1.matchesSocket(javax.net.ssl.SSLSocket) (ConscryptSocketAdapter.kt:58)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.DeferredSocketAdapter.matchesSocket(javax.net.ssl.SSLSocket) (DeferredSocketAdapter.kt:37)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.platform.AndroidPlatform.configureTlsExtensions(javax.net.ssl.SSLSocket, java.lang.String, java.util.List) (AndroidPlatform.kt:85)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connectTls(okhttp3.internal.connection.ConnectionSpecSelector) (RealConnection.kt:375)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.establishProtocol(okhttp3.internal.connection.ConnectionSpecSelector, int, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:337)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connect(int, int, int, int, boolean, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:209)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findConnection(int, int, int, int, boolean) (ExchangeFinder.kt:226)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findHealthyConnection(int, int, int, int, boolean, boolean) (ExchangeFinder.kt:106)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.http.ExchangeCodec okhttp3.internal.connection.ExchangeFinder.find(okhttp3.OkHttpClient, okhttp3.internal.http.RealInterceptorChain) (ExchangeFinder.kt:74)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.Exchange okhttp3.internal.connection.RealCall.initExchange$okhttp(okhttp3.internal.http.RealInterceptorChain) (RealCall.kt:255)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.ConnectInterceptor.intercept(okhttp3.Interceptor$Chain) (ConnectInterceptor.kt:32)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.cache.CacheInterceptor.intercept(okhttp3.Interceptor$Chain) (CacheInterceptor.kt:95)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.BridgeInterceptor.intercept(okhttp3.Interceptor$Chain) (BridgeInterceptor.kt:83)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(okhttp3.Interceptor$Chain) (RetryAndFollowUpInterceptor.kt:76)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp() (RealCall.kt:201)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.execute() (RealCall.kt:154)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at java.lang.String com.rezkatv.FilmixApi.postForm(java.lang.String, java.lang.String, java.lang.String, java.util.Map) (FilmixApi.kt:447)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at java.util.List com.rezkatv.FilmixApi.search(java.lang.String) (FilmixApi.kt:228)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.loadFilmix$lambda$84(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:865)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.$r8$lambda$WaN2Lm2zEWuzQ0FuA9EyzLvCQpM(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:-1)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity$$ExternalSyntheticLambda10.run() (D8$$SyntheticClass:-1)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void java.lang.Thread.run() (Thread.java:764)
+12-18 18:29:40.595 30697 30733 I com.rezkatv: Caused by: java.lang.ClassNotFoundException: Didn't find class "org.conscrypt.ConscryptHostnameVerifier" on path: DexPathList[[zip file "/data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/base.apk"],nativeLibraryDirectories=[/data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/lib/arm, /data/app/com.rezkatv-GPlZa2w3iUDAbdD3FYJLDA==/base.apk!/lib/armeabi-v7a, /system/lib, /product/lib]]
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at java.lang.Class dalvik.system.BaseDexClassLoader.findClass(java.lang.String) (BaseDexClassLoader.java:134)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String, boolean) (ClassLoader.java:379)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String) (ClassLoader.java:312)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.ConscryptSocketAdapter$Companion$factory$1.matchesSocket(javax.net.ssl.SSLSocket) (ConscryptSocketAdapter.kt:58)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at boolean okhttp3.internal.platform.android.DeferredSocketAdapter.matchesSocket(javax.net.ssl.SSLSocket) (DeferredSocketAdapter.kt:37)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.platform.AndroidPlatform.configureTlsExtensions(javax.net.ssl.SSLSocket, java.lang.String, java.util.List) (AndroidPlatform.kt:85)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connectTls(okhttp3.internal.connection.ConnectionSpecSelector) (RealConnection.kt:375)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.establishProtocol(okhttp3.internal.connection.ConnectionSpecSelector, int, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:337)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at void okhttp3.internal.connection.RealConnection.connect(int, int, int, int, boolean, okhttp3.Call, okhttp3.EventListener) (RealConnection.kt:209)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findConnection(int, int, int, int, boolean) (ExchangeFinder.kt:226)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.RealConnection okhttp3.internal.connection.ExchangeFinder.findHealthyConnection(int, int, int, int, boolean, boolean) (ExchangeFinder.kt:106)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.http.ExchangeCodec okhttp3.internal.connection.ExchangeFinder.find(okhttp3.OkHttpClient, okhttp3.internal.http.RealInterceptorChain) (ExchangeFinder.kt:74)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.internal.connection.Exchange okhttp3.internal.connection.RealCall.initExchange$okhttp(okhttp3.internal.http.RealInterceptorChain) (RealCall.kt:255)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.ConnectInterceptor.intercept(okhttp3.Interceptor$Chain) (ConnectInterceptor.kt:32)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.cache.CacheInterceptor.intercept(okhttp3.Interceptor$Chain) (CacheInterceptor.kt:95)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.BridgeInterceptor.intercept(okhttp3.Interceptor$Chain) (BridgeInterceptor.kt:83)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RetryAndFollowUpInterceptor.intercept(okhttp3.Interceptor$Chain) (RetryAndFollowUpInterceptor.kt:76)
+12-18 18:29:40.595 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.http.RealInterceptorChain.proceed(okhttp3.Request) (RealInterceptorChain.kt:109)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.getResponseWithInterceptorChain$okhttp() (RealCall.kt:201)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at okhttp3.Response okhttp3.internal.connection.RealCall.execute() (RealCall.kt:154)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at java.lang.String com.rezkatv.FilmixApi.postForm(java.lang.String, java.lang.String, java.lang.String, java.util.Map) (FilmixApi.kt:447)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at java.util.List com.rezkatv.FilmixApi.search(java.lang.String) (FilmixApi.kt:228)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.loadFilmix$lambda$84(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:865)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity.$r8$lambda$WaN2Lm2zEWuzQ0FuA9EyzLvCQpM(com.rezkatv.DetailActivity, com.rezkatv.MovieInfo) (DetailActivity.kt:-1)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at void com.rezkatv.DetailActivity$$ExternalSyntheticLambda10.run() (D8$$SyntheticClass:-1)
+12-18 18:29:40.596 30697 30733 I com.rezkatv:   at void java.lang.Thread.run() (Thread.java:764)
+12-18 18:29:40.596 30697 30733 I com.rezkatv: 
+12-18 18:29:40.662 30697 30733 W FilmixApi: search failed: proxyerror: EOF
+12-18 18:29:40.663 30697 30733 I FilmixApi: search 'Ð’Ð¾': 0 results
+12-18 18:29:40.666  2992  4397 E MesonHwc: mi version
+12-18 18:29:40.779  3300  3300 V BleRemoteService: requestScan,RC size:1,hasInit:true,mIsPair:false,Connecting:false,isScreenOn:true,allowMoreThanOneRC:false
+12-18 18:29:41.450  2979  3173 D audio-subMixingFactory: out_standby_subMixingPCM: out_stream(0xea3f9000) usecase: [0]PCM_NORMAL
+12-18 18:29:41.450  2979  3173 I audio-subMixingFactory: ++[usecase_change_validate_l_sm:1237], dev masks:0x1, is_standby:1, out usecase:[0]PCM_NORMAL
+12-18 18:29:41.450  2979  3173 I audio-subMixingFactory: --[usecase_change_validate_l_sm:1247], dev masks:0, is_standby:1, out usecase:[0]PCM_NORMAL
+12-18 18:29:41.450  2979  3173 I amlaudioMixer: [delete_mixer_input_port:173] input port:[0]PCM_SYSTEM
+12-18 18:29:41.452  3189  3200 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=false

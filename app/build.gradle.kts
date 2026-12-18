@@ -1,7 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// Astra UPDATE#10 §10: DEV-учётки читаются из local.properties (не в git)
+val devProps = Properties()
+rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { devProps.load(it) }
 
 android {
     namespace = "com.rezkatv"
@@ -26,6 +32,19 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Astra UPDATE#10 §10: в релизе учётки НЕ зашиваем
+            buildConfigField("String", "DEV_FILMIX_LOGIN", "\"\"")
+            buildConfigField("String", "DEV_FILMIX_PASSWORD", "\"\"")
+            buildConfigField("String", "DEV_REZKA_LOGIN", "\"\"")
+            buildConfigField("String", "DEV_REZKA_PASSWORD", "\"\"")
+        }
+        debug {
+            // Astra UPDATE#10 §10: DEV-fallback только в debug, значения из
+            // local.properties (git-ignored), иначе — пустые строки
+            buildConfigField("String", "DEV_FILMIX_LOGIN", "\"${devProps.getProperty("dev.filmix.login", "").trim()}\"")
+            buildConfigField("String", "DEV_FILMIX_PASSWORD", "\"${devProps.getProperty("dev.filmix.password", "").trim()}\"")
+            buildConfigField("String", "DEV_REZKA_LOGIN", "\"${devProps.getProperty("dev.rezka.login", "").trim()}\"")
+            buildConfigField("String", "DEV_REZKA_PASSWORD", "\"${devProps.getProperty("dev.rezka.password", "").trim()}\"")
         }
     }
 

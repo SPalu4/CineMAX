@@ -1,0 +1,117 @@
+--------- beginning of system
+12-18 18:19:15.866  3189  3200 I ActivityManager: START u0 {flg=0x10000000 cmp=com.rezkatv/.DetailActivity (has extras)} from uid 2000
+--------- beginning of main
+12-18 18:19:15.886  2992  4397 E MesonHwc: mi version
+12-18 18:19:15.889  2992  4397 E MesonHwc: mi version
+12-18 18:19:15.894  2992  3081 E MesonHwc: mi version
+12-18 18:19:15.905  2992  3081 E MesonHwc: mi version
+12-18 18:19:15.909  3189  3200 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:19:15.911  3787  3787 D FirebaseSessions: App backgrounded on com.spocky.projengmenu
+12-18 18:19:15.913  3189  3272 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=311, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] (release request)
+12-18 18:19:15.918  3700  3868 I MitvPolicyDatabaseManager: updatePackageUsage com.spocky.projengmenu/com.spocky.projengmenu.ui.home.MainActivity (0,1,27)
+12-18 18:19:15.920  5078  5092 D TaskStackMonitor: 回调=新建任务, taskId=3204, 组件=ComponentInfo{com.rezkatv/com.rezkatv.DetailActivity}
+12-18 18:19:15.921  5078  5078 D TaskStackMonitor: 前台变化, 包名=com.rezkatv
+12-18 18:19:15.923  5078  5078 D ThirdAppMonitorUtil: third_app_exit, app_name=Projectivy Launcher, pkg=com.spocky.projengmenu, session=575148554eeb4a8e9f2b3b6f48130ae8, duration=27491ms, scene=task_switch
+12-18 18:19:15.924  5078  5120 D MitvStat: insert verify disable
+12-18 18:19:15.926  5078  5078 D ThirdAppMonitorUtil: third_app_enter, app_name=CineMAX, pkg=com.rezkatv, session=aeb7ce4da15149139bc6b464a21678e5
+12-18 18:19:15.933  5078  5120 D MitvStat: insert verify disable
+12-18 18:19:15.940  2992  3081 E MesonHwc: mi version
+12-18 18:19:15.968  2992  3081 E MesonHwc: mi version
+12-18 18:19:15.986  3632  3632 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.measurement.START pkg=com.google.android.gms }
+12-18 18:19:15.986  3632  3632 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.measurement.START pkg=com.google.android.gms }
+12-18 18:19:15.987  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:19:15.990  3189  3205 I ActivityManager: Start proc 30560:com.rezkatv/u0a95 for activity com.rezkatv/.DetailActivity
+12-18 18:19:16.000 30560 30560 I com.rezkatv: Late-enabling -Xcheck:jni
+12-18 18:19:16.056  5078 30379 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1611 android.content.ContextWrapper.bindService:698 com.google.android.gms.common.stats.ConnectionTracker.zza:22 com.google.android.gms.common.internal.zzf.zze:30 com.google.android.gms.common.internal.zze.zza:15 
+12-18 18:19:16.097 30560 30560 W com.rezkatv: Using default instruction set features for ARM CPU variant (cortex-a9) using conservative defaults
+12-18 18:19:16.159  5078  5089 I v.updateservic: Background concurrent copying GC freed 11201(720KB) AllocSpace objects, 6(120KB) LOS objects, 25% free, 2MB/3MB, paused 183us total 116.811ms
+12-18 18:19:16.163  3632 30386 D AdvertisingIdClient: AdvertisingIdClient already created.
+12-18 18:19:16.190  3632 30386 W AdvertisingIdSettings: Package com.xiaomi.mitv.updateservice failed Ad Id permission check. Apps that target Android SDK 33 or higher should declare com.google.android.gms.permission.AD_ID in the app manifest to access Ad Id.
+12-18 18:19:16.193  3700  3868 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcast:1020 android.content.ContextWrapper.sendBroadcast:449 mitv.internal.PackageUsagePolicy.handleUsageEvent:49 mitv.internal.TvServiceDefaultImpl$EventHandler.handleMessage:1892 android.os.Handler.dispatchMessage:106 
+12-18 18:19:16.193  3632 30386 I AdvertisingIdClient: shouldSendLog -1
+12-18 18:19:16.197  3632 30386 I AdvertisingIdClient: GetInfoInternal elapse 29ms
+12-18 18:19:16.197  2992  3081 E MesonHwc: mi version
+12-18 18:19:16.198  3700  3868 I MitvPolicyDatabaseManager: updatePackageUsage com.spocky.projengmenu/com.spocky.projengmenu.ui.home.MainActivity (1,0,0)
+12-18 18:19:16.202  3700  3868 E MiTv-Utils: isTvProductFromCharacters character = default, isBox = false hastv = false
+12-18 18:19:16.202  2992  4397 E MesonHwc: mi version
+12-18 18:19:16.202  3700  3868 I BaseDataReportor:   = reportEventByFirebase==eventName=appusage_count
+12-18 18:19:16.204  3700  3700 D MiTv-Service-TvService-Parent: current foreground packagename is com.rezkatv
+12-18 18:19:16.205  3700  3868 D BaseDataReportor: getFirebaseBundle
+12-18 18:19:16.211  3632  3632 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-18 18:19:16.227  3632  3632 I AdvertisingIdClient: getting error as 17: API: ClientTelemetry.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_DISABLED, resolution=null, message=null, clientMethodKey=null, errorResolutionInfo=null}
+12-18 18:19:16.242  3300  3300 V BleRemoteService: requestScan,RC size:1,hasInit:true,mIsPair:false,Connecting:false,isScreenOn:true,allowMoreThanOneRC:false
+12-18 18:19:16.326  3700 30375 I iaomi.tvservic: IncrementDisableThreadFlip blocked for 8.726ms
+12-18 18:19:16.334  3700 30375 W FA      : Failed to retrieve Firebase Instance Id
+12-18 18:19:16.362  3700 30375 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1611 android.content.ContextWrapper.bindService:698 com.google.android.gms.common.stats.ConnectionTracker.zza:22 com.google.android.gms.common.internal.zzf.zze:30 com.google.android.gms.common.internal.zze.zza:15 
+12-18 18:19:16.454  3632 30549 I NetworkScheduler: (REDACTED) Error inserting %s
+12-18 18:19:16.478  3632 30549 I NetworkScheduler: (REDACTED) Error inserting %s
+12-18 18:19:16.510  3700  3711 I iaomi.tvservic: Background concurrent copying GC freed 5386(307KB) AllocSpace objects, 2(104KB) LOS objects, 26% free, 1422KB/1934KB, paused 182us total 225.124ms
+12-18 18:19:16.614  3189  3246 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:19:17.771 30560 30560 W com.rezkatv: Accessing hidden field Landroid/os/Trace;->TRACE_TAG_APP:J (light greylist, reflection)
+12-18 18:19:17.771 30560 30560 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (light greylist, reflection)
+12-18 18:19:17.998  3787 30380 I FA      : Application backgrounded at: timestamp_millis: 1797607155994
+12-18 18:19:18.253 30560 30560 D OpenGLRenderer: Skia GL Pipeline
+12-18 18:19:18.276  2992  4397 E MesonHwc: mi version
+12-18 18:19:18.281 30560 30579 W com.rezkatv: Accessing hidden method Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application; (light greylist, reflection)
+12-18 18:19:18.281 30560 30581 W com.rezkatv: Accessing hidden method Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application; (light greylist, reflection)
+12-18 18:19:18.282 30560 30581 I RezkaTV : TLS diagnostic уже выполнена, пропускаю
+12-18 18:19:18.284  2992  4397 E MesonHwc: mi version
+12-18 18:19:18.286  3189  7151 E WindowManager: App trying to use insecure INPUT_FEATURE_NO_INPUT_CHANNEL flag. Ignoring
+12-18 18:19:18.289  2992  4397 E MesonHwc: mi version
+12-18 18:19:18.308 30560 30579 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-18 18:19:18.417  2992  4397 E MesonHwc: mi version
+12-18 18:19:18.451 30560 30580 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+12-18 18:19:18.451 30560 30580 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasHDRDisplay retrieved: 0
+12-18 18:19:18.452 30560 30580 I OpenGLRenderer: Initialized EGL, version 1.4
+12-18 18:19:18.453 30560 30580 D OpenGLRenderer: Swap behavior 1
+12-18 18:19:18.455  2992  4397 E MesonHwc: mi version
+12-18 18:19:18.476  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:19:18.487  2991  3094 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:19:18.498  2991  3094 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:19:18.741  2992  4397 E MesonHwc: mi version
+12-18 18:19:18.741  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2084 
+12-18 18:19:18.745  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 0, locked = false
+12-18 18:19:18.752  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1345 onStartInput(EditorInfo{EditorInfo{packageName=com.rezkatv, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-18 18:19:18.757  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 1, locked = false
+12-18 18:19:18.763  3080  3142 E storaged: getDiskStats failed with result NOT_SUPPORTED and size 0
+12-18 18:19:18.768 30560 30560 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (light greylist, reflection)
+12-18 18:19:18.769 30560 30560 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (light greylist, reflection)
+12-18 18:19:18.769 30560 30560 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->traceCounter(JLjava/lang/String;I)V (light greylist, reflection)
+12-18 18:19:18.777  3189  3211 I ActivityManager: Displayed com.rezkatv/.DetailActivity: +2s778ms (total +30s817ms)
+12-18 18:19:18.781  3189  5510 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=false
+12-18 18:19:18.862 30560 30571 I com.rezkatv: Background concurrent copying GC freed 6310(344KB) AllocSpace objects, 0(0B) LOS objects, 25% free, 1458KB/1970KB, paused 275us total 123.600ms
+12-18 18:19:18.868  3189  3272 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=310, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] (release request)
+12-18 18:19:18.917  3632  6225 I FontLog : (REDACTED) Received query %s, URI %s
+12-18 18:19:18.919  3632  6225 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-18 18:19:18.970  3632  6225 I FontLog : (REDACTED) Fetch %s end status %s
+12-18 18:19:19.018 30560 30589 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;-><init>()V (light greylist, reflection)
+12-18 18:19:19.019 30560 30589 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->addFontFromAssetManager(Landroid/content/res/AssetManager;Ljava/lang/String;IZIII[Landroid/graphics/fonts/FontVariationAxis;)Z (light greylist, reflection)
+12-18 18:19:19.019 30560 30589 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->addFontFromBuffer(Ljava/nio/ByteBuffer;I[Landroid/graphics/fonts/FontVariationAxis;II)Z (light greylist, reflection)
+12-18 18:19:19.020 30560 30589 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->freeze()Z (light greylist, reflection)
+12-18 18:19:19.020 30560 30589 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->abortCreation()V (light greylist, reflection)
+12-18 18:19:19.020 30560 30589 W com.rezkatv: Accessing hidden method Landroid/graphics/Typeface;->createFromFamiliesWithDefault([Landroid/graphics/FontFamily;Ljava/lang/String;II)Landroid/graphics/Typeface; (light greylist, reflection)
+12-18 18:19:19.031  3632  6225 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-18 18:19:19.071  3632  6225 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-18 18:19:19.217 30560 30569 W System  : A resource failed to call end. 
+12-18 18:19:19.719  3189  3198 I system_server: Background concurrent copying GC freed 32946(2MB) AllocSpace objects, 8(288KB) LOS objects, 19% free, 9MB/12MB, paused 397us total 199.302ms
+12-18 18:19:20.070  3189  3296 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-18 18:19:20.580 30560 30579 I RezkaTV : probe https://rezka.fi: len=21122 initCDN=false
+12-18 18:19:20.580 30560 30579 W RezkaTV : probe https://rezka.fi: PREMIUM WALL (no initCDN), принимаю как источник каталога
+12-18 18:19:20.586 30560 30579 W RezkaTV : session OK on https://rezka.fi (wall — каталог живой)
+12-18 18:19:21.073 30560 30579 W RezkaTV : fetchMovie: no initCDN (walled?), len=21122, url=https://rezka.ag/series/646-vo-vse-tyazhkie.html
+12-18 18:19:21.088 30560 30579 I RezkaTV : walled page: id from URL = 646, series=true
+12-18 18:19:21.098 30560 30569 W System  : A resource failed to call end. 
+12-18 18:19:21.169 30560 30579 I RezkaTV : translators: 
+12-18 18:19:21.174 30560 30579 I RezkaTV : external ids: imdb=, kp=0
+12-18 18:19:21.178 30560 30579 I RezkaTV : no embedded streams for id=646 -> ajax probe (tids=[])
+12-18 18:19:21.180 30560 30597 I RezkaTV : ajax probe: стримов нет (всего сырых: 0, tid'ы неизвестны (wall-страница, ajax не вызывался)) -> Filmix fallback
+12-18 18:19:21.253  3632  3632 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-18 18:19:21.613 30560 30599 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setUseSessionTickets(Z)V (light greylist, reflection)
+12-18 18:19:21.613 30560 30599 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setHostname(Ljava/lang/String;)V (light greylist, reflection)
+12-18 18:19:21.614 30560 30599 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->getAlpnSelectedProtocol()[B (light greylist, reflection)
+12-18 18:19:21.614 30560 30599 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setAlpnProtocols([B)V (light greylist, reflection)
+12-18 18:19:21.646 30560 30599 W com.rezkatv: Accessing hidden method Ldalvik/system/CloseGuard;->get()Ldalvik/system/CloseGuard; (light greylist, reflection)
+12-18 18:19:21.646 30560 30599 W com.rezkatv: Accessing hidden method Ldalvik/system/CloseGuard;->open(Ljava/lang/String;)V (light greylist, reflection)
+12-18 18:19:21.647 30560 30599 W com.rezkatv: Accessing hidden method Ldalvik/system/CloseGuard;->warnIfOpen()V (light greylist, reflection)
+12-18 18:19:24.608  2992  4397 E MesonHwc: mi version
+12-18 18:19:24.609  2991  3094 I [Gralloc]: framebuffer hal alread move to hwcomposer

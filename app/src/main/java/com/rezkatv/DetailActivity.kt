@@ -1,5 +1,6 @@
 package com.rezkatv
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -1022,13 +1023,28 @@ class DetailActivity : Activity() {
 
     private fun startCollapsPlayer(movie: MovieInfo) {
         val col = mCollaps ?: return
-        val hls = col.hls ?: return
-        val payload = StreamQuality("HLS (${col.audioNames.size} озвучек)", hls).let { "${it.quality}|${it.url}" }
+        // Astra UPDATE#10 §1: порядок выбора серии: явно выбранная (появится с UI T13.3)
+        // -> последняя открытая -> валидный current -> первая доступная. Серия без hls
+        // не подменяется соседней молча.
+        val ptr = if (movie.isSeries) lastEpisode("collaps", movie) else null
+        val ep = col.episodes.firstOrNull { ptr != null && it.season == ptr.first && it.episode == ptr.second && it.hls != null }
+            ?: col.episodes.firstOrNull { it.season == col.playedSeason && it.episode == col.playedEpisode && it.hls != null }
+            ?: col.episodes.firstOrNull { it.hls != null }
+        val hls = if (movie.isSeries && col.episodes.isNotEmpty()) ep?.hls else col.hls
+        if (hls == null) {
+            android.util.Log.w("DetailActivity", "collaps: нет серии с hls (blocked/premium?)")
+            statusView.text = "Зеркала: нет воспроизводимой серии"
+            return
+        }
+        val key = playbackKey(movie, "collaps", ep?.season ?: col.playedSeason, ep?.episode ?: col.playedEpisode)
+        if (movie.isSeries && ep != null) saveLastEpisode("collaps", movie, ep.season, ep.episode)
+        android.util.Log.i("DetailActivity", "play: collaps key=$key")
+        val payload = StreamQuality("HLS (${(ep?.audioNames ?: col.audioNames).size} озвучек)", hls).let { "${it.quality}|${it.url}" }
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra("streams", payload)
             putExtra("title", "${movie.title} [Collaps]")
-            putExtra("movieKey", progressKey(movie))
-            putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+            putExtra("movieKey", key)
+            putExtra("startAt", if (key.isEmpty()) 0L else PlayerActivity.getPosition(this@DetailActivity, key))
         })
     }
 
@@ -1075,11 +1091,13 @@ class DetailActivity : Activity() {
                 return
             }
             val payload = mStreams.joinToString("\n") { "${it.quality}|${it.url}" }
+            // Astra UPDATE#10 §3: для сериала ключ по серии (episode-изолированный)
+            val key = playbackKey(movie, "rezka", currentEpisode?.season, currentEpisode?.number?.toString())
             startActivity(Intent(this, PlayerActivity::class.java).apply {
                 putExtra("streams", payload)
                 putExtra("title", "${movie.title} [Зеркала]")
-                putExtra("movieKey", progressKey(movie))
-                putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+                putExtra("movieKey", key)
+                putExtra("startAt", if (key.isEmpty()) 0L else PlayerActivity.getPosition(this@DetailActivity, key))
             })
             return
         }
@@ -1096,12 +1114,16 @@ class DetailActivity : Activity() {
             // гостю Filmix полные только до 720p (1080p — превью) -> просим плеер 720p
             val prefer = if (list.any { it.quality == "720p" }) "720p" else ""
             val payload = list.joinToString("\n") { "${it.quality}|${it.url}" }
+            // Astra UPDATE#10 §3: серия из выбранного индекса Filmix
+            val fEp = if (fIsSeries) fSeries.getOrNull(fEpisodeIndex) else null
+            val key = playbackKey(movie, "filmix", fEp?.season, fEp?.number?.toString())
+            if (fEp != null) saveLastEpisode("filmix", movie, fEp.season, fEp.number.toString())
             startActivity(Intent(this, PlayerActivity::class.java).apply {
                 putExtra("streams", payload)
                 putExtra("title", "${movie.title} [Filmix]")
                 putExtra("prefer", prefer)
-                putExtra("movieKey", progressKey(movie))
-                putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+                putExtra("movieKey", key)
+                putExtra("startAt", if (key.isEmpty()) 0L else PlayerActivity.getPosition(this@DetailActivity, key))
             })
             return
         }
@@ -1185,20 +1207,57 @@ class DetailActivity : Activity() {
             return
         }
         val payload = streams.joinToString("\n") { "${it.quality}|${it.url}" }
+        // Astra UPDATE#10 §3: Rezka-путь — ключ по текущей серии
+        val key = playbackKey(movie, "rezka", currentEpisode?.season, currentEpisode?.number?.toString())
+        if (movie.isSeries && currentEpisode != null)
+            saveLastEpisode("rezka", movie, currentEpisode!!.season, currentEpisode!!.number.toString())
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra("streams", payload)
             putExtra("title", movie.title)
-            putExtra("movieKey", progressKey(movie))
-            putExtra("startAt", PlayerActivity.getPosition(this@DetailActivity, progressKey(movie)))
+            putExtra("movieKey", key)
+            putExtra("startAt", if (key.isEmpty()) 0L else PlayerActivity.getPosition(this@DetailActivity, key))
         })
     }
 
     private fun progressKey(movie: MovieInfo) = "m:${movie.id}"
 
+    // Astra UPDATE#10 §3: прогресс сериала — по серии: стабильный ID каталога + пространство
+    // имён источника + сезон/серия. Качество/озвучка в ключ НЕ входят (переключение дорожки
+    // не сбрасывает позицию). Старый ключ m:{id} для сериалов не мигрируется автоматически.
+    private fun seriesKey(source: String, movie: MovieInfo, season: Int, episode: String) =
+        "v2:series:$source:${movie.id}:s:$season:e:$episode"
+
+    private fun lastEpisode(source: String, movie: MovieInfo): Pair<Int, String>? {
+        val v = getSharedPreferences("progress", Context.MODE_PRIVATE)
+            .getString("v2:series:$source:${movie.id}:last", null) ?: return null
+        val p = v.split(":")
+        val s = p.getOrNull(0)?.toIntOrNull() ?: return null
+        val e = p.getOrNull(1) ?: return null
+        return s to e
+    }
+
+    private fun saveLastEpisode(source: String, movie: MovieInfo, season: Int, episode: String) {
+        getSharedPreferences("progress", Context.MODE_PRIVATE).edit()
+            .putString("v2:series:$source:${movie.id}:last", "$season:$episode").apply()
+    }
+
+    private fun activeSource(): String = if (useFilmix) "filmix" else if (useMirrors) "collaps" else "rezka"
+
+    private fun playbackKey(movie: MovieInfo, source: String, season: Int?, episode: String?): String = when {
+        !movie.isSeries -> progressKey(movie)
+        season != null && episode != null -> seriesKey(source, movie, season, episode)
+        else -> "" // серия без известной серии — прогресс не пишем и не читаем (не угадываем)
+    }
+
     private fun updatePlayLabel(movie: MovieInfo) {
-        val pos = PlayerActivity.getPosition(this, progressKey(movie))
+        // Astra UPDATE#10 §3: у сериала «Продолжить» — только по последней открытой серии
+        // текущего источника; старый сериальный ключ m:{id} не читаем.
+        val key = if (movie.isSeries) {
+            lastEpisode(activeSource(), movie)?.let { (s, e) -> seriesKey(activeSource(), movie, s, e) } ?: ""
+        } else progressKey(movie)
+        val pos = if (key.isEmpty()) 0L else PlayerActivity.getPosition(this, key)
         if (pos > 60_000) {
-            val dur = PlayerActivity.getDuration(this, progressKey(movie))
+            val dur = PlayerActivity.getDuration(this, key)
             playButton.text = if (dur > 0) {
                 "▶  Продолжить ${fmtMs(pos)} / ${fmtMs(dur)}"
             } else {

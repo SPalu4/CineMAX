@@ -31,14 +31,15 @@ object SecureCredentials {
             .putString("${service}_password", encrypt(password)).apply()
     }
 
-    // === DEV FALLBACKS (ВРЕМЕННО — удалить в финальной сборке) ===
-    // Реальные учётки подставляются, если в настройках ничего не сохранено,
-    // чтобы не вбивать их вручную при каждой пересборке. Сохранённое в настройках
-    // всегда имеет приоритет над этими значениями.
-    private const val DEV_FILMIX_LOGIN = "palu4"
-    private const val DEV_FILMIX_PASSWORD = "Mtv2026Rezka"
-    private const val DEV_REZKA_LOGIN = "palu4@mail.ru"
-    private const val DEV_REZKA_PASSWORD = "Mtv2026@Rezka"
+    // === DEV FALLBACKS (Astra UPDATE#10 §10) ===
+    // Значения инжектятся через BuildConfig ТОЛЬКО в debug-сборке (из local.properties,
+    // git-ignored); в релизе — пустые строки. Сохранённое в настройках всегда имеет
+    // приоритет. ВНИМАНИЕ: старые значения уже попали в публичную историю git
+    // (коммит 8c11997) — их нужно ротировать на стороне сервисов, а не просто убрать.
+    private val DEV_FILMIX_LOGIN = BuildConfig.DEV_FILMIX_LOGIN
+    private val DEV_FILMIX_PASSWORD = BuildConfig.DEV_FILMIX_PASSWORD
+    private val DEV_REZKA_LOGIN = BuildConfig.DEV_REZKA_LOGIN
+    private val DEV_REZKA_PASSWORD = BuildConfig.DEV_REZKA_PASSWORD
     // === END DEV FALLBACKS ===
 
     fun login(service: String): String {

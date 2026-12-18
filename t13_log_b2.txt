@@ -1,0 +1,289 @@
+--------- beginning of system
+12-18 18:29:09.613  3189  7151 I ActivityManager: Force stopping com.rezkatv appid=10095 user=0: from pid 30673
+12-18 18:29:09.615  3189  7151 I ActivityManager: Killing 30560:com.rezkatv/u0a95 (adj 0): stop com.rezkatv
+--------- beginning of main
+12-18 18:29:09.616  3189  3206 W libprocessgroup: kill(-30560, 9) failed: No such process
+12-18 18:29:09.621  3189  7151 W ActivityManager: Force removing ActivityRecord{9715e1 u0 com.rezkatv/.DetailActivity t3204}: app died, no saved state
+12-18 18:29:09.624  2992  3081 E MesonHwc: mi version
+12-18 18:29:09.626  3700  3868 I MitvPolicyDatabaseManager: updatePackageUsage com.rezkatv/com.rezkatv.DetailActivity (0,1,593)
+12-18 18:29:09.629  3700  3868 E MiTv-Utils: isTvProductFromCharacters character = default, isBox = false hastv = false
+12-18 18:29:09.630  3700  3868 I BaseDataReportor:   = reportEventByFirebase==eventName=appusage_time
+12-18 18:29:09.630  3700  3868 D BaseDataReportor: getFirebaseBundle
+12-18 18:29:09.659  3189  3206 W libprocessgroup: kill(-30560, 9) failed: No such process
+12-18 18:29:09.679  3700 30676 W FA      : Failed to retrieve Firebase Instance Id
+12-18 18:29:09.686  3700  3868 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcast:1020 android.content.ContextWrapper.sendBroadcast:449 mitv.internal.PackageUsagePolicy.handleUsageEvent:49 mitv.internal.TvServiceDefaultImpl$EventHandler.handleMessage:1892 android.os.Handler.dispatchMessage:106 
+12-18 18:29:09.692  3700 30676 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1611 android.content.ContextWrapper.bindService:698 com.google.android.gms.common.stats.ConnectionTracker.zza:22 com.google.android.gms.common.internal.zzf.zze:30 com.google.android.gms.common.internal.zze.zza:15 
+12-18 18:29:09.694  2972  2972 I Zygote  : Process 30560 exited due to signal (9)
+12-18 18:29:09.703  3189  3206 W libprocessgroup: kill(-30560, 9) failed: No such process
+12-18 18:29:09.705  3189  3206 I libprocessgroup: Successfully killed process cgroup uid 10095 pid 30560 in 89ms
+12-18 18:29:09.707  3700  3868 I MitvPolicyDatabaseManager: updatePackageUsage com.rezkatv/com.rezkatv.DetailActivity (1,0,0)
+12-18 18:29:09.710  3700  3868 E MiTv-Utils: isTvProductFromCharacters character = default, isBox = false hastv = false
+12-18 18:29:09.711  3700  3868 I BaseDataReportor:   = reportEventByFirebase==eventName=appusage_count
+12-18 18:29:09.711  3700  3868 D BaseDataReportor: getFirebaseBundle
+12-18 18:29:09.711  5078  5092 D TaskStackMonitor: 回调=任务被移除, taskId=3204
+12-18 18:29:09.721  3632  3632 D BoundBrokerSvc: onBind: Intent { act=com.google.android.gms.measurement.START pkg=com.google.android.gms }
+12-18 18:29:09.721  3632  3632 D BoundBrokerSvc: Loading bound service for intent: Intent { act=com.google.android.gms.measurement.START pkg=com.google.android.gms }
+12-18 18:29:09.723  3189  3211 W ActivityManager: setHasOverlayUi called on unknown pid: 30560
+12-18 18:29:09.728  5078  5124 D utils   : 当前顶部页面：com.spocky.projengmenu/.ui.home.MainActivity
+12-18 18:29:09.729  5078  5078 D TaskStackMonitor: 前台变化, 包名=com.spocky.projengmenu
+12-18 18:29:09.738  5078  5078 D ThirdAppMonitorUtil: third_app_exit, app_name=CineMAX, pkg=com.rezkatv, session=aeb7ce4da15149139bc6b464a21678e5, duration=593808ms, scene=task_switch
+12-18 18:29:09.741  3189 13394 D ConnectivityService: requestNetwork for uid/pid:10094/3787 NetworkRequest [ TRACK_DEFAULT id=314, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ]
+12-18 18:29:09.746  3189  3269 D WIFI_UT : got request NetworkRequest [ TRACK_DEFAULT id=314, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] with score 60
+12-18 18:29:09.746  3189  3269 D WIFI    : got request NetworkRequest [ TRACK_DEFAULT id=314, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] with score 60
+12-18 18:29:09.746  3189  3293 D Ethernet: got request NetworkRequest [ TRACK_DEFAULT id=314, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] with score 60
+12-18 18:29:09.748  5078  5120 D MitvStat: insert verify disable
+12-18 18:29:09.748  3700  3700 D MiTv-Service-TvService-Parent: current foreground packagename is com.spocky.projengmenu
+12-18 18:29:09.757  3787  3787 D FirebaseSessions: App foregrounded on com.spocky.projengmenu
+12-18 18:29:09.777  3189  3200 D ConnectivityService: requestNetwork for uid/pid:10094/3787 NetworkRequest [ TRACK_DEFAULT id=315, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ]
+12-18 18:29:09.778  3189  3269 D WIFI_UT : got request NetworkRequest [ TRACK_DEFAULT id=315, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] with score 60
+12-18 18:29:09.779  3189  3269 D WIFI    : got request NetworkRequest [ TRACK_DEFAULT id=315, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] with score 60
+12-18 18:29:09.779  3189  3293 D Ethernet: got request NetworkRequest [ TRACK_DEFAULT id=315, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] with score 60
+12-18 18:29:09.803  3787  3787 W BillingClient: There was an exception while unbinding service!
+12-18 18:29:09.803  3787  3787 W BillingClient: java.lang.IllegalArgumentException: Service not registered: wg5@e998a77
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.LoadedApk.forgetServiceDispatcher(LoadedApk.java:1562)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.ContextImpl.unbindService(ContextImpl.java:1692)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.content.ContextWrapper.unbindService(ContextWrapper.java:717)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at sw.E(Unknown Source:12)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at sw.D(Unknown Source:69)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at sw.e(Unknown Source:1)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at st1.e(Unknown Source:47)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at r40.o(Unknown Source:197)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at gt.f(Unknown Source:7)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at oz0.run(Unknown Source:103)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at g91.O(Unknown Source:22)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at qs1.w(Unknown Source:139)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at n0.g0(Unknown Source:92)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at sf5.h(Unknown Source:35)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at cu3.c(Unknown Source:19)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at bh2.a(Unknown Source:17)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at jw1.b(Unknown Source:104)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at ch2.g(Unknown Source:139)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at ch2.e(Unknown Source:123)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at ch2.d(Unknown Source:12)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at ao1.a(Unknown Source:2)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at bm1.run(Unknown Source:139)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at ln1.a(Unknown Source:84)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at hn1.n(Unknown Source:184)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at hn1.k(Unknown Source:58)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at an1.Q(Unknown Source:57)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at an1.v(Unknown Source:35)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at sb.p(Unknown Source:28)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at sb.onPostResume(Unknown Source:0)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.Activity.performResume(Activity.java:7325)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.ActivityThread.performResumeActivity(ActivityThread.java:3777)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.ActivityThread.handleResumeActivity(ActivityThread.java:3817)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.servertransaction.ResumeActivityItem.execute(ResumeActivityItem.java:51)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.servertransaction.TransactionExecutor.executeLifecycleState(TransactionExecutor.java:145)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:70)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:1809)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.os.Looper.loop(Looper.java:193)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at android.app.ActivityThread.main(ActivityThread.java:6680)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at java.lang.reflect.Method.invoke(Native Method)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:493)
+12-18 18:29:09.803  3787  3787 W BillingClient: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:858)
+12-18 18:29:09.805  3787  3787 I cky.projengmen: Rejecting re-init on previously-failed class java.lang.Class<ij5>: java.lang.ExceptionInInitializerError: 
+12-18 18:29:09.806  3787  3787 I cky.projengmen: (Throwable with no stack trace)
+12-18 18:29:09.806  3787  3787 I cky.projengmen: 
+12-18 18:29:09.807  3787  3787 W BillingClient: Unable to log.
+12-18 18:29:09.807  3787  3787 W BillingClient: java.lang.NoClassDefFoundError: ij5
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sw.A(Unknown Source:0)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sw.D(Unknown Source:287)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sw.e(Unknown Source:1)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at st1.e(Unknown Source:47)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at r40.o(Unknown Source:197)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at gt.f(Unknown Source:7)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at oz0.run(Unknown Source:103)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at g91.O(Unknown Source:22)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at qs1.w(Unknown Source:139)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at n0.g0(Unknown Source:92)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sf5.h(Unknown Source:35)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at cu3.c(Unknown Source:19)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at bh2.a(Unknown Source:17)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at jw1.b(Unknown Source:104)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at ch2.g(Unknown Source:139)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at ch2.e(Unknown Source:123)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at ch2.d(Unknown Source:12)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at ao1.a(Unknown Source:2)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at bm1.run(Unknown Source:139)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at ln1.a(Unknown Source:84)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at hn1.n(Unknown Source:184)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at hn1.k(Unknown Source:58)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at an1.Q(Unknown Source:57)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at an1.v(Unknown Source:35)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sb.p(Unknown Source:28)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sb.onPostResume(Unknown Source:0)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.Activity.performResume(Activity.java:7325)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.ActivityThread.performResumeActivity(ActivityThread.java:3777)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.ActivityThread.handleResumeActivity(ActivityThread.java:3817)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.servertransaction.ResumeActivityItem.execute(ResumeActivityItem.java:51)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.servertransaction.TransactionExecutor.executeLifecycleState(TransactionExecutor.java:145)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:70)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:1809)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.os.Looper.loop(Looper.java:193)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.ActivityThread.main(ActivityThread.java:6680)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at java.lang.reflect.Method.invoke(Native Method)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:493)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:858)
+12-18 18:29:09.807  3787  3787 W BillingClient: Caused by: java.lang.ExceptionInInitializerError
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at ij5.<clinit>(Unknown Source:0)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sw.A(Unknown Source:0)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sw.D(Unknown Source:287)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at sw.e(Unknown Source:1)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at st1.e(Unknown Source:47)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at ts.onCreate(Unknown Source:4)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at com.spocky.projengmenu.ui.home.MainActivity.onCreate(Unknown Source:37)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.Activity.performCreate(Activity.java:7144)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.Activity.performCreate(Activity.java:7135)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1271)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:2894)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3049)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:78)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:108)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:68)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	... 7 more
+12-18 18:29:09.807  3787  3787 W BillingClient: Caused by: java.lang.IllegalArgumentException: Multiple entries with same key: TryRoom=3 and TryRoom=2
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at fh5.a(Unknown Source:38)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at wh5.a(Unknown Source:438)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	at kj5.<clinit>(Unknown Source:34)
+12-18 18:29:09.807  3787  3787 W BillingClient: 	... 22 more
+12-18 18:29:09.818  3700 30676 W FA      : Failed to retrieve Firebase Instance Id
+12-18 18:29:09.823  5078  5078 D ThirdAppMonitorUtil: third_app_enter, app_name=Projectivy Launcher, pkg=com.spocky.projengmenu, session=cd1f0684761343af9f30e5cf20e114db
+12-18 18:29:09.824  5078  5120 D MitvStat: insert verify disable
+12-18 18:29:09.833  2992  3081 E MesonHwc: mi version
+12-18 18:29:09.844  2991  3094 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:09.851  2991  3094 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:09.859  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:09.881  5078  5095 I v.updateservic: Waiting for a blocking GC ProfileSaver
+12-18 18:29:09.885  2992  3081 E MesonHwc: mi version
+12-18 18:29:09.896  5078  5089 I v.updateservic: Background concurrent copying GC freed 13769(669KB) AllocSpace objects, 2(36KB) LOS objects, 24% free, 2MB/3MB, paused 183us total 168.180ms
+12-18 18:29:09.896  5078  5095 I v.updateservic: WaitForGcToComplete blocked ProfileSaver on HeapTrim for 15.632ms
+12-18 18:29:09.900  3189  3246 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:29:09.905  5078 30682 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.bindService:1611 android.content.ContextWrapper.bindService:698 com.google.android.gms.common.stats.ConnectionTracker.zza:22 com.google.android.gms.common.internal.zzf.zze:30 com.google.android.gms.common.internal.zze.zza:15 
+12-18 18:29:09.909  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2084 
+12-18 18:29:09.911  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 0, locked = false
+12-18 18:29:09.911  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1345 onStartInput(EditorInfo{EditorInfo{packageName=com.spocky.projengmenu, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-18 18:29:09.912  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 1, locked = false
+12-18 18:29:09.957  3189  7151 I ActivityManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=все cmp=com.rezkatv/.DetailActivity (has extras)} from uid 2000
+12-18 18:29:09.962  2992  3081 E MesonHwc: mi version
+12-18 18:29:09.967  2992  3081 E MesonHwc: mi version
+12-18 18:29:09.973  2992  4397 E MesonHwc: mi version
+12-18 18:29:09.983  2992  4397 E MesonHwc: mi version
+12-18 18:29:09.990  3189  7151 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:29:09.991  3700  3868 I MitvPolicyDatabaseManager: updatePackageUsage com.spocky.projengmenu/com.spocky.projengmenu.ui.home.MainActivity (0,1,0)
+12-18 18:29:09.993  3189  3272 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=315, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] (release request)
+12-18 18:29:09.994  3787  3787 D FirebaseSessions: App backgrounded on com.spocky.projengmenu
+12-18 18:29:10.006  2992  4397 E MesonHwc: mi version
+12-18 18:29:10.012  5078  5092 D TaskStackMonitor: 回调=新建任务, taskId=3205, 组件=ComponentInfo{com.rezkatv/com.rezkatv.DetailActivity}
+12-18 18:29:10.013  5078  5078 D TaskStackMonitor: 前台变化, 包名=com.rezkatv
+12-18 18:29:10.017  5078  5078 D ThirdAppMonitorUtil: third_app_exit, app_name=Projectivy Launcher, pkg=com.spocky.projengmenu, session=cd1f0684761343af9f30e5cf20e114db, duration=284ms, scene=task_switch
+12-18 18:29:10.018  5078  5120 D MitvStat: insert verify disable
+12-18 18:29:10.022  5078  5078 D ThirdAppMonitorUtil: third_app_enter, app_name=CineMAX, pkg=com.rezkatv, session=2a190f81d3fe48869eed7cb81cf3592b
+12-18 18:29:10.022  5078  5120 D MitvStat: insert verify disable
+12-18 18:29:10.023  2992  4397 E MesonHwc: mi version
+12-18 18:29:10.040  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:10.088  3189  3205 I ActivityManager: Start proc 30697:com.rezkatv/u0a95 for activity com.rezkatv/.DetailActivity
+12-18 18:29:10.089  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:10.103 30697 30697 I com.rezkatv: Late-enabling -Xcheck:jni
+12-18 18:29:10.136  3632 30694 D AdvertisingIdClient: AdvertisingIdClient already created.
+12-18 18:29:10.137  3632 30694 D AdvertisingIdClient: AdvertisingIdClient is not bounded. Starting to bind it...
+12-18 18:29:10.161  3632 30694 D AdvertisingIdClient: AdvertisingIdClient is bounded
+12-18 18:29:10.179 30697 30697 W com.rezkatv: Using default instruction set features for ARM CPU variant (cortex-a9) using conservative defaults
+12-18 18:29:10.194  3787  3787 W DefaultDispatch: type=1400 audit(0.0:948): avc: denied { search } for name="video" dev="sysfs" ino=15024 scontext=u:r:untrusted_app:s0:c94,c256,c512,c768 tcontext=u:object_r:sysfs_video:s0 tclass=dir permissive=0
+12-18 18:29:10.200  3787  3804 I cky.projengmen: Background concurrent copying GC freed 23237(1956KB) AllocSpace objects, 4(80KB) LOS objects, 25% free, 5MB/7MB, paused 187us total 122.773ms
+12-18 18:29:10.210  3632 30694 W AdvertisingIdSettings: Package com.xiaomi.mitv.updateservice failed Ad Id permission check. Apps that target Android SDK 33 or higher should declare com.google.android.gms.permission.AD_ID in the app manifest to access Ad Id.
+12-18 18:29:10.211  3632 30694 I AdvertisingIdClient: shouldSendLog -1
+12-18 18:29:10.211  3632 30694 I AdvertisingIdClient: GetInfoInternal elapse 74ms
+12-18 18:29:10.223  3632  3632 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-18 18:29:10.258  3632 30694 W AdvertisingIdSettings: Package com.xiaomi.mitv.updateservice failed Ad Id permission check. Apps that target Android SDK 33 or higher should declare com.google.android.gms.permission.AD_ID in the app manifest to access Ad Id.
+12-18 18:29:10.267  3700  3868 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcast:1020 android.content.ContextWrapper.sendBroadcast:449 mitv.internal.PackageUsagePolicy.handleUsageEvent:49 mitv.internal.TvServiceDefaultImpl$EventHandler.handleMessage:1892 android.os.Handler.dispatchMessage:106 
+12-18 18:29:10.271  3005  3183 D SurfaceFlinger: duplicate layer name: changing Surface(name=AppWindowToken{20fa523 token=Token{985ee52 ActivityRecord{555f2dd u0 com.spocky.projengmenu/.ui.home.MainActivity t3086}}})/@0x890ec2 - animation-leash to Surface(name=AppWindowToken{20fa523 token=Token{985ee52 ActivityRecord{555f2dd u0 com.spocky.projengmenu/.ui.home.MainActivity t3086}}})/@0x890ec2 - animation-leash#1
+12-18 18:29:10.272  3700  3868 I MitvPolicyDatabaseManager: updatePackageUsage com.spocky.projengmenu/com.spocky.projengmenu.ui.home.MainActivity (1,0,0)
+12-18 18:29:10.272  2992  4397 E MesonHwc: mi version
+12-18 18:29:10.274  3632  3632 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.presencemanager.service.START dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-18 18:29:10.275  3700  3700 D MiTv-Service-TvService-Parent: current foreground packagename is com.rezkatv
+12-18 18:29:10.280  3700  3868 E MiTv-Utils: isTvProductFromCharacters character = default, isBox = false hastv = false
+12-18 18:29:10.280  2992  4397 E MesonHwc: mi version
+12-18 18:29:10.281  3700  3868 I BaseDataReportor:   = reportEventByFirebase==eventName=appusage_count
+12-18 18:29:10.281  3700  3868 D BaseDataReportor: getFirebaseBundle
+12-18 18:29:10.284  3632  3632 D BoundBrokerSvc: onRebind: Intent { act=com.google.android.gms.presencemanager.service.INTERNAL_IDENTITY dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-18 18:29:10.298  3632  3632 I AdvertisingIdClient: getting error as 17: API: ClientTelemetry.API is not available on this device. Connection failed with: ConnectionResult{statusCode=API_DISABLED, resolution=null, message=null, clientMethodKey=null, errorResolutionInfo=null}
+12-18 18:29:10.381  5078  5089 I v.updateservic: Background concurrent copying GC freed 12663(810KB) AllocSpace objects, 6(120KB) LOS objects, 24% free, 2MB/2MB, paused 196us total 188.952ms
+12-18 18:29:10.391  3632 30628 I NetworkScheduler: (REDACTED) Error inserting %s
+12-18 18:29:10.417  3632 30549 I NetworkScheduler: (REDACTED) Error inserting %s
+12-18 18:29:10.428  3700 30676 W FA      : Failed to retrieve Firebase Instance Id
+12-18 18:29:10.472  3632 30628 I NetworkScheduler: (REDACTED) Error inserting %s
+12-18 18:29:10.534  3632 30549 I NetworkScheduler: (REDACTED) Error inserting %s
+12-18 18:29:10.595  3700  3711 I iaomi.tvservic: Background concurrent copying GC freed 6279(360KB) AllocSpace objects, 2(104KB) LOS objects, 27% free, 1365KB/1877KB, paused 267us total 159.576ms
+12-18 18:29:10.705  3005  3183 W SurfaceFlinger: Attempting to set client state on removed layer: Surface(name=AppWindowToken{ba846ba token=Token{7324be5 ActivityRecord{d77cedc u0 com.rezkatv/.DetailActivity t3205}}})/@0xc97a0c5 - animation-leash#0
+12-18 18:29:10.705  3005  3183 W SurfaceFlinger: Attempting to destroy on removed layer: Surface(name=AppWindowToken{ba846ba token=Token{7324be5 ActivityRecord{d77cedc u0 com.rezkatv/.DetailActivity t3205}}})/@0xc97a0c5 - animation-leash#0
+12-18 18:29:10.707  3189  3246 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:29:11.271  5061 30251 D UDTJmDNSThread: Local address: /192.168.50.217
+12-18 18:29:11.271  5061 30251 D UDTJmDNSThread: JmDNS address:/192.168.50.217
+12-18 18:29:11.271  5061 30251 I UDTDiscoverManager: UDTJmDNSThread now available, no operation
+12-18 18:29:11.760 30697 30697 W com.rezkatv: Accessing hidden field Landroid/os/Trace;->TRACE_TAG_APP:J (light greylist, reflection)
+12-18 18:29:11.760 30697 30697 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (light greylist, reflection)
+12-18 18:29:12.011  3787 30681 I FA      : Application backgrounded at: timestamp_millis: 1797607750009
+12-18 18:29:12.212 30697 30697 D OpenGLRenderer: Skia GL Pipeline
+12-18 18:29:12.229  2992  4397 E MesonHwc: mi version
+12-18 18:29:12.236  2992  4397 I chatty  : uid=1000(system) HwBinder:2992_3 identical 1 line
+12-18 18:29:12.239  3189  3200 E WindowManager: App trying to use insecure INPUT_FEATURE_NO_INPUT_CHANNEL flag. Ignoring
+12-18 18:29:12.241  2992  4397 E MesonHwc: mi version
+12-18 18:29:12.241 30697 30718 W com.rezkatv: Accessing hidden method Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application; (light greylist, reflection)
+12-18 18:29:12.241 30697 30716 W com.rezkatv: Accessing hidden method Landroid/app/ActivityThread;->currentApplication()Landroid/app/Application; (light greylist, reflection)
+12-18 18:29:12.242 30697 30718 I RezkaTV : TLS diagnostic уже выполнена, пропускаю
+12-18 18:29:12.273 30697 30716 D NetworkSecurityConfig: No Network Security Config specified, using platform default
+12-18 18:29:12.348  2992  4397 E MesonHwc: mi version
+12-18 18:29:12.376 30697 30717 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+12-18 18:29:12.376 30697 30717 I ConfigStore: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasHDRDisplay retrieved: 0
+12-18 18:29:12.380 30697 30717 I OpenGLRenderer: Initialized EGL, version 1.4
+12-18 18:29:12.380 30697 30717 D OpenGLRenderer: Swap behavior 1
+12-18 18:29:12.383  2992  4397 E MesonHwc: mi version
+12-18 18:29:12.394  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:12.406  2991  3094 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:12.420  2991  3094 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:29:12.576  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2084 
+12-18 18:29:12.578  2992  4397 E MesonHwc: mi version
+12-18 18:29:12.580  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 0, locked = false
+12-18 18:29:12.581  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1345 onStartInput(EditorInfo{EditorInfo{packageName=com.rezkatv, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=-1, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-18 18:29:12.588  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 1, locked = false
+12-18 18:29:12.600  3189  3211 I ActivityManager: Displayed com.rezkatv/.DetailActivity: +2s516ms
+12-18 18:29:12.615  3189  3799 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=false
+12-18 18:29:12.642  3189  3272 D ConnectivityService: releasing NetworkRequest [ TRACK_DEFAULT id=314, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Unwanted:  Uid: 10094] ] (release request)
+12-18 18:29:12.725 30697 30697 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (light greylist, reflection)
+12-18 18:29:12.726 30697 30697 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (light greylist, reflection)
+12-18 18:29:12.727 30697 30697 W com.rezkatv: Accessing hidden method Landroid/os/Trace;->traceCounter(JLjava/lang/String;I)V (light greylist, reflection)
+12-18 18:29:12.810  3632  3876 I FontLog : (REDACTED) Received query %s, URI %s
+12-18 18:29:12.810  3632  3876 I FontLog : (REDACTED) Query [%s] resolved to %s
+12-18 18:29:12.812  3632  3876 I FontLog : (REDACTED) Fetch %s end status %s
+12-18 18:29:12.846 30697 30726 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;-><init>()V (light greylist, reflection)
+12-18 18:29:12.846 30697 30726 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->addFontFromAssetManager(Landroid/content/res/AssetManager;Ljava/lang/String;IZIII[Landroid/graphics/fonts/FontVariationAxis;)Z (light greylist, reflection)
+12-18 18:29:12.846 30697 30726 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->addFontFromBuffer(Ljava/nio/ByteBuffer;I[Landroid/graphics/fonts/FontVariationAxis;II)Z (light greylist, reflection)
+12-18 18:29:12.847 30697 30726 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->freeze()Z (light greylist, reflection)
+12-18 18:29:12.847 30697 30726 W com.rezkatv: Accessing hidden method Landroid/graphics/FontFamily;->abortCreation()V (light greylist, reflection)
+12-18 18:29:12.847 30697 30726 W com.rezkatv: Accessing hidden method Landroid/graphics/Typeface;->createFromFamiliesWithDefault([Landroid/graphics/FontFamily;Ljava/lang/String;II)Landroid/graphics/Typeface; (light greylist, reflection)
+12-18 18:29:12.859  3632  3876 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-18 18:29:12.878  3632  3876 I FontLog : (REDACTED) Pulling font file for id = %d, cache size = %d
+12-18 18:29:13.280 30697 30706 W System  : A resource failed to call end. 
+12-18 18:29:13.446  3189  3198 I system_server: Background concurrent copying GC freed 51242(2MB) AllocSpace objects, 6(248KB) LOS objects, 19% free, 10MB/12MB, paused 394us total 208.501ms
+12-18 18:29:13.797  3189  3296 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-18 18:29:14.172 30697 30716 I RezkaTV : probe https://rezka.fi: len=21122 initCDN=false
+12-18 18:29:14.172 30697 30716 W RezkaTV : probe https://rezka.fi: PREMIUM WALL (no initCDN), принимаю как источник каталога
+12-18 18:29:14.177 30697 30716 W RezkaTV : session OK on https://rezka.fi (wall — каталог живой)
+12-18 18:29:14.686 30697 30716 W RezkaTV : fetchMovie: no initCDN (walled?), len=21122, url=https://rezka.ag/series/646-vo-vse-tyazhkie.html
+12-18 18:29:14.698 30697 30716 I RezkaTV : walled page: id from URL = 646, series=true
+12-18 18:29:14.715 30697 30706 W System  : A resource failed to call end. 
+12-18 18:29:14.790 30697 30716 I RezkaTV : translators: 
+12-18 18:29:14.794 30697 30716 I RezkaTV : external ids: imdb=, kp=0
+12-18 18:29:14.799 30697 30716 I RezkaTV : no embedded streams for id=646 -> ajax probe (tids=[])
+12-18 18:29:14.803 30697 30731 I RezkaTV : ajax probe: стримов нет (всего сырых: 0, tid'ы неизвестны (wall-страница, ajax не вызывался)) -> Filmix fallback
+12-18 18:29:15.245 30697 30733 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setUseSessionTickets(Z)V (light greylist, reflection)
+12-18 18:29:15.245 30697 30733 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setHostname(Ljava/lang/String;)V (light greylist, reflection)
+12-18 18:29:15.245 30697 30733 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->getAlpnSelectedProtocol()[B (light greylist, reflection)
+12-18 18:29:15.246 30697 30733 W com.rezkatv: Accessing hidden method Lcom/android/org/conscrypt/OpenSSLSocketImpl;->setAlpnProtocols([B)V (light greylist, reflection)
+12-18 18:29:15.286 30697 30733 W com.rezkatv: Accessing hidden method Ldalvik/system/CloseGuard;->get()Ldalvik/system/CloseGuard; (light greylist, reflection)
+12-18 18:29:15.287 30697 30733 W com.rezkatv: Accessing hidden method Ldalvik/system/CloseGuard;->open(Ljava/lang/String;)V (light greylist, reflection)
+12-18 18:29:15.287 30697 30733 W com.rezkatv: Accessing hidden method Ldalvik/system/CloseGuard;->warnIfOpen()V (light greylist, reflection)
+12-18 18:29:15.310  3632  3632 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.common.telemetry.service.START dat=chimera-action: cmp=com.google.android.gms/.chimera.PersistentApiService }
+12-18 18:29:18.774  3080  3142 E storaged: getDiskStats failed with result NOT_SUPPORTED and size 0

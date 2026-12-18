@@ -1,0 +1,402 @@
+--------- beginning of system
+12-18 18:31:46.061  3189  3259 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+--------- beginning of main
+12-18 18:31:46.061  3189  3259 D WindowManager: interceptKeyTi keyCode=23 down=true repeatCount=0 keyguardOn=false mHomePressed=false canceled=false
+12-18 18:31:46.065  2992  3079 E MesonHwc: mi version
+12-18 18:31:46.068 31075 31075 I Input   : injectKeyEvent: KeyEvent { action=ACTION_UP, keyCode=KEYCODE_DPAD_CENTER, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=47886229, downTime=47886229, deviceId=-1, source=0x101 }
+12-18 18:31:46.068  3189  3800 D WindowManager: interceptKeyTq keycode=23 interactive=true keyguardActive=false policyFlags=2b000000
+12-18 18:31:46.068  3189  3800 D WindowManager: set light open
+12-18 18:31:46.071  3189  3259 D WindowManager: interceptKeyTi keyCode=23 down=false repeatCount=0 keyguardOn=false mHomePressed=false canceled=false
+12-18 18:31:46.078 30989 30989 I DetailActivity: play: collaps key=v2:series:collaps:646:s:5:e:1
+12-18 18:31:46.084  3189  3740 I ActivityManager: START u0 {cmp=com.rezkatv/.PlayerActivity (has extras)} from uid 10095
+12-18 18:31:46.090  2992  3079 E MesonHwc: mi version
+12-18 18:31:46.094  3189  3740 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:31:46.095  3700  3868 I MitvPolicyDatabaseManager: updatePackageUsage com.rezkatv/com.rezkatv.DetailActivity (0,1,22)
+12-18 18:31:46.110 31075 31075 D AndroidRuntime: Shutting down VM
+12-18 18:31:46.134 30989 30989 W ActivityThread: handleWindowVisibility: no activity for token android.os.BinderProxy@4f43a8e
+12-18 18:31:46.209  3700  3868 W ContextImpl: Calling a method in the system process without a qualified user: android.app.ContextImpl.sendBroadcast:1020 android.content.ContextWrapper.sendBroadcast:449 mitv.internal.PackageUsagePolicy.handleUsageEvent:49 mitv.internal.TvServiceDefaultImpl$EventHandler.handleMessage:1892 android.os.Handler.dispatchMessage:106 
+12-18 18:31:46.212  3700  3700 D MiTv-Service-TvService-Parent: current foreground packagename is com.rezkatv
+12-18 18:31:46.895 30989 30989 I ExoPlayerImpl: Init 5ca8fac [AndroidXMedia3/1.3.1] [aquaman, MiTV-AESP0, Xiaomi, 28]
+12-18 18:31:47.070 30989 30989 W com.rezkatv: Accessing hidden method Landroid/media/AudioTrack;->getLatency()I (light greylist, reflection)
+12-18 18:31:47.281 30989 30989 I RezkaTV : play: HLS (17 озвучек) https://cdnr.interkh.com/06_22_25/06/22/21/KLBVDP7S/4DEFN6N2.mp4/master.m3u8?fckz2=edcf354598ead9e&ha=f07a59d0db050c7&hc=5950b6c9af1b9b5&hi=1a91936356e8612&ht=66a22bbb50828e8&hu=ea89b82862bf386&hui=2c
+12-18 18:31:47.390  3189  3800 E WindowManager: App trying to use insecure INPUT_FEATURE_NO_INPUT_CHANNEL flag. Ignoring
+12-18 18:31:47.391  2992  3079 E MesonHwc: mi version
+12-18 18:31:47.392  2992  4397 E MesonHwc: mi version
+12-18 18:31:47.405 30989 30989 I Choreographer: Skipped 75 frames!  The application may be doing too much work on its main thread.
+12-18 18:31:47.412  2971 31091 I /system/bin/netd: gethostby*.getanswer: asked for "cdnr.interkh.com IN A", got type "DNAME"
+12-18 18:31:47.488  2992  3079 E MesonHwc: mi version
+12-18 18:31:47.541  2992  3079 E MesonHwc: mi version
+12-18 18:31:47.622  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:47.681  2992  3079 E MesonHwc: mi version
+12-18 18:31:47.686  2992  3079 E MesonHwc: mi version
+12-18 18:31:47.710  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2084 
+12-18 18:31:47.710  3189  3211 I ActivityManager: Displayed com.rezkatv/.PlayerActivity: +1s578ms
+12-18 18:31:47.714  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 0, locked = false
+12-18 18:31:47.715  3317  3317 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1345 onStartInput(EditorInfo{EditorInfo{packageName=com.rezkatv, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=2131427502, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-18 18:31:47.719  3317  3317 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():101 repeatCheckTimes = 1, locked = false
+12-18 18:31:47.780  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:47.805  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:47.828  3189  3740 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:31:48.691 30989 31088 W AudioCapabilities: Unsupported mime audio/dtshd
+12-18 18:31:48.695 30989 31088 W AudioCapabilities: Unsupported mime audio/ffmpeg
+12-18 18:31:48.725 30989 31088 W VideoCapabilities: Unsupported mime video/x-vnd.on2.vp6a
+12-18 18:31:48.730 30989 31088 W VideoCapabilities: Unsupported mime video/x-vnd.on2.vp6f
+12-18 18:31:48.753 30989 31088 W VideoCapabilities: Unsupported mime video/avs
+12-18 18:31:48.783 30989 31088 W VideoCapabilities: Unrecognized profile 4 for video/hevc
+12-18 18:31:48.789 30989 31088 W VideoCapabilities: Unsupported mime video/mjpeg
+12-18 18:31:48.794 30989 31088 W VideoCapabilities: Unrecognized profile/level 0/3 for video/mpeg2
+12-18 18:31:48.794 30989 31088 I VideoCapabilities: Unsupported profile 2 for video/mpeg2
+12-18 18:31:48.794 30989 31088 I VideoCapabilities: Unsupported profile 3 for video/mpeg2
+12-18 18:31:48.794 30989 31088 I VideoCapabilities: Unsupported profile 4 for video/mpeg2
+12-18 18:31:48.794 30989 31088 I VideoCapabilities: Unsupported profile 5 for video/mpeg2
+12-18 18:31:48.800 30989 31088 I VideoCapabilities: Unsupported profile 2 for video/mp4v-es
+12-18 18:31:48.800 30989 31088 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+12-18 18:31:48.800 30989 31088 I VideoCapabilities: Unsupported profile 8 for video/mp4v-es
+12-18 18:31:48.800 30989 31088 I VideoCapabilities: Unsupported profile 16 for video/mp4v-es
+12-18 18:31:48.800 30989 31088 I VideoCapabilities: Unsupported profile 32 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 64 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 128 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 256 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 512 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 1024 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 2048 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 4096 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 8192 for video/mp4v-es
+12-18 18:31:48.801 30989 31088 I VideoCapabilities: Unsupported profile 16384 for video/mp4v-es
+12-18 18:31:48.812 30989 31088 W VideoCapabilities: Unsupported mime video/rm10
+12-18 18:31:48.817 30989 31088 W VideoCapabilities: Unsupported mime video/rm20
+12-18 18:31:48.821 30989 31088 W VideoCapabilities: Unsupported mime video/rm30
+12-18 18:31:48.827 30989 31088 W VideoCapabilities: Unsupported mime video/rm40
+12-18 18:31:48.834 30989 31088 W VideoCapabilities: Unsupported mime video/vc1
+12-18 18:31:48.835 30989 31088 W Utils   : could not parse long range '1-'
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 16 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 32 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 64 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 128 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 256 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 512 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 1024 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 2048 for video/x-vnd.on2.vp8
+12-18 18:31:48.841 30989 31088 W VideoCapabilities: Unrecognized level 4096 for video/x-vnd.on2.vp8
+12-18 18:31:48.842 30989 31088 W VideoCapabilities: Unrecognized level 8192 for video/x-vnd.on2.vp8
+12-18 18:31:48.842 30989 31088 W VideoCapabilities: Unrecognized level 16384 for video/x-vnd.on2.vp8
+12-18 18:31:48.842 30989 31088 W VideoCapabilities: Unrecognized level 32768 for video/x-vnd.on2.vp8
+12-18 18:31:48.872 30989 31088 W VideoCapabilities: Unsupported mime video/wmv3
+12-18 18:31:48.877 30989 31088 W VideoCapabilities: Unsupported mime video/wmv1
+12-18 18:31:48.879  3300  3300 V BleRemoteService: requestScan,RC size:1,hasInit:true,mIsPair:false,Connecting:false,isScreenOn:true,allowMoreThanOneRC:false
+12-18 18:31:48.881 30989 31088 W VideoCapabilities: Unsupported mime video/wmv2
+12-18 18:31:48.886 30989 31088 W VideoCapabilities: Unsupported mime video/x-ms-wmv
+12-18 18:31:48.891 30989 31088 W VideoCapabilities: Unsupported mime video/wvc1
+12-18 18:31:48.892 30989 31088 W Utils   : could not parse long range '1-'
+12-18 18:31:48.908 30989 31088 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+12-18 18:31:49.257 30989 31097 I OMXClient: IOmx service obtained
+12-18 18:31:49.259  3083 30947 I chatty  : uid=1046(mediacodec) HwBinder:3083_7 expire 75 lines
+12-18 18:31:49.273 30989 31096 D SurfaceUtils: connecting to surface 0xd1711808, reason connectToSurface
+12-18 18:31:49.274 30989 31096 I MediaCodec: [OMX.amlogic.avc.decoder.awesome] setting surface generation to 31732737
+12-18 18:31:49.274 30989 31096 D SurfaceUtils: disconnecting from surface 0xd1711808, reason connectToSurface(reconnect)
+12-18 18:31:49.274 30989 31096 D SurfaceUtils: connecting to surface 0xd1711808, reason connectToSurface(reconnect)
+12-18 18:31:49.274 30989 31097 I AmAVUtils: AmAVUtils::getComponentRole isEncoder :0 mime:video/avc 
+12-18 18:31:49.274 30989 31097 V AVUtils : AVUtils::getComponentRole
+12-18 18:31:49.277 30989 31097 E ACodec  : [OMX.amlogic.avc.decoder.awesome] setPortMode on output to DynamicANWBuffer failed w/ err -2147483648
+12-18 18:31:49.279  3083 30947 D OmxVideoDecoder: mDecoderVideoDisplay = true
+12-18 18:31:49.279  3083 30947 D OmxVideoDecoder: update mAdaptiveMaxFrameWidth mAdaptiveMaxFrameHeight to 1280 x 720
+12-18 18:31:49.279  3083 30947 D OmxVideoDecoder: setParameter nPortIndex 1 nFrameWidth 1280 nFrameHeight 720 nSliceHeight 720
+12-18 18:31:49.279  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.279  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.279  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.describeColorAspects"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.storeMetaDataInBuffers"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.storeANWBufferInMetadata"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.prepareForAdaptivePlayback"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.configureVideoTunnelMode"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.enableAndroidNativeBuffers"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.allocateNativeHandle"
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.getAndroidNativeBufferUsage"
+12-18 18:31:49.280  3083 30947 D OmxVideoDecoder: setConfig 1870 0x7f00000c
+12-18 18:31:49.280  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.describeHDRStaticInfo"
+12-18 18:31:49.280  3083 30947 D OmxVideoDecoder: setConfig 1870 0x7f000009
+12-18 18:31:49.280  3083 30947 D OmxVideoDecoder: HDRStaticInfo: R=0 0; G=0 0; B=0 0; W=0 0; MaxDisplayLuminance:0, MinDisplayLuminance=0, mMaxContentLightLevel=0, MaxContentLightLevel=0
+12-18 18:31:49.280  3083 30947 D OmxVideoDecoder: HDRStaticInfo: all parmeter is 0, set mHasHDRStaticInfo to false
+12-18 18:31:49.281 30989 31097 I AmAVUtils: AmAVUtils::isAudioExtendFormat input = video/avc
+12-18 18:31:49.281  3083 30947 D OmxVideoDecoder: setConfig 1870 0x6f800002
+12-18 18:31:49.281  3083 30947 V OmxVideoDecoder: setConfig 1973 nIndex 0x6f800002
+12-18 18:31:49.281  3083 30947 D OmxComponent: setConfig 1116
+12-18 18:31:49.281  3083 30947 E OMXNodeInstance: setConfig(0xf2703ba8:amlogic.avc.decoder.awesome, ConfigPriority(0x6f800002)) ERROR: UnsupportedIndex(0x8000101a)
+12-18 18:31:49.281 30989 31097 I ACodec  : codec does not support config priority (err -1010)
+12-18 18:31:49.282  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.282  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=0 (4k-osd)
+12-18 18:31:49.282  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.282  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=1 (is-mvc)
+12-18 18:31:49.282  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.282  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=2 (is-flv)
+12-18 18:31:49.283  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.283  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=3 (dvconfig-box)
+12-18 18:31:49.283  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.283  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=4 (profile-level)
+12-18 18:31:49.283  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.283  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=4 (profile-level)
+12-18 18:31:49.283  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.283  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=5 (nrdp)
+12-18 18:31:49.283  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.283  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.284  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.284  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.284  3083 30947 D OmxVideoDecoder: getConfig 1768 0x700000f
+12-18 18:31:49.284  3083 30947 D OmxVideoDecoder: getConfig 1771 nIndex 0x700000f
+12-18 18:31:49.284  3083 30947 D OmxVideoDecoder: getConfig OMX_IndexConfigCommonOutputCrop pRect->nWidth=1280, pRect->nHeight=720
+12-18 18:31:49.284  3083 30947 D OmxVideoDecoder: setConfig 1870 0x7f00000c
+12-18 18:31:49.284  3083 30947 D OmxVideoDecoder: getConfig 1768 0x7f00000c
+12-18 18:31:49.284  3083 30947 D OmxVideoDecoder: getConfig 1768 0x7f00000c
+12-18 18:31:49.284  3083 30947 E OMXNodeInstance: getConfig(0xf2703ba8:amlogic.avc.decoder.awesome, ??(0x7f00000c)) ERROR: UnsupportedSetting(0x80001019)
+12-18 18:31:49.284  3083 30947 D OmxVideoDecoder: getConfig 1768 0x7f000009
+12-18 18:31:49.285  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.285  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=0 (4k-osd)
+12-18 18:31:49.285  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.285  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=1 (is-mvc)
+12-18 18:31:49.285  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.285  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=2 (is-flv)
+12-18 18:31:49.285  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.285  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=3 (dvconfig-box)
+12-18 18:31:49.286  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.286  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=4 (profile-level)
+12-18 18:31:49.286  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.286  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=4 (profile-level)
+12-18 18:31:49.286  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.286  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=5 (nrdp)
+12-18 18:31:49.286  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.288  3083 31099 I OmxComponent: OMX_CommandStateSet 740 Cmd 0 nParam1 0x2
+12-18 18:31:49.289  3083 31099 I OmxComponent: STATE_SET:   OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.289  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.297  2978  2978 W AshmemAllocator: ashmem_create_region(1048576) returning hidl_memory(0xf5696170, 1048576)
+12-18 18:31:49.309  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.310  2978  2978 W AshmemAllocator: ashmem_create_region(1048576) returning hidl_memory(0xf5696170, 1048576)
+12-18 18:31:49.310  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.311  2978  2978 W AshmemAllocator: ashmem_create_region(1048576) returning hidl_memory(0xf5696170, 1048576)
+12-18 18:31:49.311  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.311  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.311  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.311  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.312  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.312  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.312  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.312  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.AndroidNativeBufferConsumerUsage"
+12-18 18:31:49.312  3083 30947 D OmxVideoDecoder: setParameter 948 0x7f00000b
+12-18 18:31:49.312  3083 30947 D OmxVideoDecoder: OMX_GoogleAndroidIndexAndroidNativeBufferConsumerUsage 0x900
+12-18 18:31:49.313  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.getAndroidNativeBufferUsage"
+12-18 18:31:49.313  3083 30947 D OmxVideoDecoder: Get NativeBufferUsage 0x400033
+12-18 18:31:49.313 30989 31097 D SurfaceUtils: disconnecting from surface 0xd1711808, reason setNativeWindowSizeFormatAndUsage
+12-18 18:31:49.313 30989 31097 D SurfaceUtils: connecting to surface 0xd1711808, reason setNativeWindowSizeFormatAndUsage
+12-18 18:31:49.314 30989 31097 D SurfaceUtils: set up nativeWindow 0xd1711808 for 1280x720, color 0x11, rotation 0, usage 0x402933
+12-18 18:31:49.314  3083 30947 D OmxVideoDecoder: setParameter 948 0x2000001
+12-18 18:31:49.314  3083 30947 D OmxVideoDecoder: media.omx.display_mode=1
+12-18 18:31:49.314  3083 30947 D OmxVideoDecoder: mDecoderVideoDisplay = true
+12-18 18:31:49.314  3083 30947 D OmxVideoDecoder: update mAdaptiveMaxFrameWidth mAdaptiveMaxFrameHeight to 1280 x 720
+12-18 18:31:49.314  3083 30947 D OmxVideoDecoder: setParameter nPortIndex 1 nFrameWidth 1280 nFrameHeight 720 nSliceHeight 720
+12-18 18:31:49.314  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.315  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.315  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.315  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.315  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.321  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.321  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.321  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.321  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.321  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.322  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.322  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.326  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.326  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.326  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.326  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.326  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.326  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.327  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.331  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.331  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.331  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.331  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.331  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.331  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.332  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.335  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.335  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.335  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.335  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.336  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.336  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.336  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.340  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.340  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.340  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.340  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.340  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.340  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.340  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.346  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.346  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.346  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.346  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.346  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.346  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.347  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.350  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.350  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.350  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.350  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.351  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.351  3005  4202 W         : buffer descriptor with invalid usage bits 0x2000
+12-18 18:31:49.351  2991  3095 I [Gralloc]: framebuffer hal alread move to hwcomposer
+12-18 18:31:49.355  3083 30947 D OmxComponent: getExtensionIndex 1123 name="OMX.google.android.index.useAndroidNativeBuffer2"
+12-18 18:31:49.355  3083 30947 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.355  3083 30947 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.355  3083 30947 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.355  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.355  3083 31099 V AmlogicVideoDecoderAwesome: acquireResources:362 >
+12-18 18:31:49.355  3083 31099 D AmlogicVideoDecoderAwesome: setUp mVideoDisplay =1, mDisplayMode=1
+12-18 18:31:49.355  3083 31099 D AmlogicVideoDecoderAwesome: mMaxFrameWidth 1280, mMaxFrameHeight 720
+12-18 18:31:49.355  3083 31099 I AmlogicVideoDecoderAwesome: video layer mKeepLastFrame 1
+12-18 18:31:49.355  3083 31099 D AmlogicVideoDecoderAwesome: video_display_mode=1
+12-18 18:31:49.356  3083 31099 V AmlogicVideoDecoderAwesome: enable osd or video ...0
+12-18 18:31:49.356  3083 31099 V AmlogicVideoDecoderAwesome: media.omx.buffermargin is not set used def=0
+12-18 18:31:49.356  3083 31099 D AmlogicVideoDecoderAwesome: mDoubleWriteMode 0
+12-18 18:31:49.356  3083 31099 V AmlogicVideoDecoderAwesome: media.omx.dw is not set used def=0
+12-18 18:31:49.356  3083 31099 D AmlogicVideoDecoderAwesome: AmlogicVideoDecoder::setUp mNeedCheckDtv = 1
+12-18 18:31:49.356  3083 31099 V debugSetup: media.omx.dumpRecv is disabled
+12-18 18:31:49.356  3083 31099 V debugSetup: media.omx.dumpCodec is disabled
+12-18 18:31:49.356  3083 31099 V AmlogicVideoDecoderAwesome: *Input Frame Rate is 4000..
+12-18 18:31:49.356  3083 31099 V AmlogicVideoDecoderAwesome: videoDefine.xFramerate:180000  
+12-18 18:31:49.356  3083 31099 V AmlogicVideoDecoderAwesome: mVideoType:7
+12-18 18:31:49.356  3083 31099 D AmlogicVideoDecoderAwesome: decoder_type = 1
+12-18 18:31:49.356  3083 31099 V AmlogicVideoDecoderAwesome: set FRAME_BASE_USE_VFM_PATH
+12-18 18:31:49.356  3083 31099 D AmlogicVideoDecoderAwesome: AmlogicVideoDecoder::setUp, mUseFrameMode 1, video_path 1
+12-18 18:31:49.358  3083 31099 D AmlogicVideoDecoderAwesome: AmlogicVideoDecoder::setUp, mOmxInstancenum 1,mCheckDtvDone 0
+12-18 18:31:49.358  3083 31099 D AmlogicVideoDecoderAwesome: checkDtvDecoder, retry_count 5
+12-18 18:31:49.359  3083 31099 D AmlogicVideoDecoderAwesome: get video_inuse 0
+12-18 18:31:49.359  3083 31099 D AmlogicVideoDecoderAwesome: codecInit
+12-18 18:31:49.381  3083 31099 D AmlogicVideoDecoderAwesome: codecInit done
+12-18 18:31:49.382  3083 31099 D AmlogicVideoDecoderAwesome: media.omx.videopeek 0
+12-18 18:31:49.382  3083 31099 I AmlogicVideoDecoderAwesome: video layer sync version is 3
+12-18 18:31:49.382  3083 31099 V AmlogicVideoDecoderAwesome: mFlvFlag=0
+12-18 18:31:49.382  3083 31099 V AmlogicVideoDecoderAwesome: mOutBufferCount =8
+12-18 18:31:49.382  3083 31099 V AmlogicVideoDecoderAwesome: mIsNativeBuffers =1
+12-18 18:31:49.382  3083 31099 D AmlogicVideoDecoderAwesome: mAmvideoDev->use_frame_mode=0
+12-18 18:31:49.382  3083 31099 D AmlogicVideoDecoderAwesome: mAmvideoDev->use_frame_mode=1, mUseFrameMode=1
+12-18 18:31:49.382  3083 31099 I amvdec  : amvideo_init ret=0
+12-18 18:31:49.382  3083 31099 D AmlogicVideoDecoderAwesome: output buffer:mWidth:1280, mHeight:720, mVideoDevId:0
+12-18 18:31:49.386  3083 31099 I OmxComponent: STATE_DONE:  OMX_StateLoaded => OMX_StateIdle : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.387  3083 31099 I OmxComponent: OMX_CommandStateSet 740 Cmd 0 nParam1 0x3
+12-18 18:31:49.387  3083 31099 I OmxComponent: STATE_SET:   OMX_StateIdle => OMX_StateExecuting : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.387  3083 31099 V AmlogicVideoDecoderAwesome: prepare:283 >
+12-18 18:31:49.387  3083 31099 D AmlogicVideoDecoderAwesome: mVideo mDisplayTread start
+12-18 18:31:49.387  3083 31099 D AmlogicVideoDecoderAwesome: mDTaskStatus=0
+12-18 18:31:49.387  3083 31099 V AmlogicVideoDecoderAwesome: start:296 >
+12-18 18:31:49.387  3083 31099 D AmlogicVideoDecoderAwesome: mVideo start
+12-18 18:31:49.388  3083 31099 I OmxComponent: STATE_TRANS: OMX_StateIdle => OMX_StateExecuting : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.388  3083 31099 I OmxComponent: STATE_DONE:  OMX_StateIdle => OMX_StateExecuting : OMX.amlogic.avc.decoder.awesome
+12-18 18:31:49.390  3083 31103 V OMX_WorkerPeer: vendor/amlogic/common/omx/omx_framework/WorkerPeer.cpp:runWorkerStatic:152 --------------------
+12-18 18:31:49.390  3083 30947 D AmlogicVideoDecoderAwesome: memset outputbuffer index=0
+12-18 18:31:49.390  3083 31103 V OMX_WorkerPeer: vendor/amlogic/common/omx/omx_framework/WorkerPeer.cpp:runWorker:158 --------------------
+12-18 18:31:49.390  3083 30947 D AmlogicVideoDecoderAwesome: memset outputbuffer index=1
+12-18 18:31:49.390  3083 30947 D AmlogicVideoDecoderAwesome: memset outputbuffer index=2
+12-18 18:31:49.391  3083  5284 D AmlogicVideoDecoderAwesome: memset outputbuffer index=3
+12-18 18:31:49.392  3083 31103 V AmlogicVideoDecoderAwesome: doCodecSpec csd_len=32
+12-18 18:31:49.393  3083 31103 V AmlogicVideoDecoderAwesome: CodecSpec_highline
+12-18 18:31:49.393  3083 31103 V AmlogicVideoDecoderAwesome: doCodecSpec csd_len=10
+12-18 18:31:49.420  3083 31103 D AmlogicVideoDecoderAwesome: =7, =1280, =720, =1280, =720, =1000000083333, =1000000250000, =1000000166666, =939, =46, =43
+12-18 18:31:49.466  3083 31102 D AmlogicVideoDecoderAwesome: mFirstInputTime = 47889573, mFirstOutputTime=47889638, delay= 65ms
+12-18 18:31:49.470  3083  5284 V OmxVideoDecoder: updatePort mUseNativeBuffers 1
+12-18 18:31:49.470  3083  5284 D AmlogicVideoDecoderAwesome: get native buffer info NV:w:1280,h:720..
+12-18 18:31:49.470  3083  5284 V OmxVideoDecoder: updatePort:portDef.format.video.nFrameWidth=1280,portDef.format.video.nFrameHeight=720
+12-18 18:31:49.471  3083 30947 D OmxVideoDecoder: getConfig 1768 0x700000f
+12-18 18:31:49.471  3083 30947 D OmxVideoDecoder: getConfig 1771 nIndex 0x700000f
+12-18 18:31:49.471  3083 30947 D OmxVideoDecoder: getConfig OMX_IndexConfigCommonOutputCrop pRect->nWidth=1280, pRect->nHeight=720
+12-18 18:31:49.472  3083 30947 D OmxVideoDecoder: setConfig 1870 0x7f00000c
+12-18 18:31:49.472  3083 30947 D OmxVideoDecoder: getConfig 1768 0x7f00000c
+12-18 18:31:49.473  3083 30947 D OmxVideoDecoder: getConfig 1768 0x7f00000c
+12-18 18:31:49.473  3083 30947 E OMXNodeInstance: getConfig(0xf2703ba8:amlogic.avc.decoder.awesome, ??(0x7f00000c)) ERROR: UnsupportedSetting(0x80001019)
+12-18 18:31:49.473  3083 30947 D OmxVideoDecoder: getConfig 1768 0x7f000009
+12-18 18:31:49.473  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.473  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=0 (4k-osd)
+12-18 18:31:49.474  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.474  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=1 (is-mvc)
+12-18 18:31:49.475  3083  5284 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.475  3083  5284 V OmxVideoDecoder: VendorExt: getConfig: index=2 (is-flv)
+12-18 18:31:49.475  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.475  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=3 (dvconfig-box)
+12-18 18:31:49.475  3083 30947 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.476  3083 30947 V OmxVideoDecoder: VendorExt: getConfig: index=4 (profile-level)
+12-18 18:31:49.476  3083  5284 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.476  3083  5284 V OmxVideoDecoder: VendorExt: getConfig: index=4 (profile-level)
+12-18 18:31:49.477  3083  3126 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.477  3083  3126 V OmxVideoDecoder: VendorExt: getConfig: index=5 (nrdp)
+12-18 18:31:49.477  3083  3126 D OmxVideoDecoder: getConfig 1768 0x6f100004
+12-18 18:31:49.498  3005  4202 I omxutil : open amvideo handle 0x28
+12-18 18:31:49.499  3083  3126 D AmlogicVideoDecoderAwesome: memset outputbuffer index=4
+12-18 18:31:49.520  2976  3045 D SystemControl: [CPQControl]:sig_fmt = 1027
+12-18 18:31:49.521  2976  3045 D SystemControl: [CPQControl]:source_input: 10
+12-18 18:31:49.521  2976  3045 D SystemControl: [CPQControl]:sig_fmt: 0x403(1027)
+12-18 18:31:49.521  2976  3045 D SystemControl: [CPQControl]:trans_fmt: 0x0
+12-18 18:31:49.522  2976  3045 D SystemControl: [CPQControl]:GetHDRMode: mode is 16
+12-18 18:31:49.522  2976  3045 D SystemControl: [CPQControl]:Same signal,no need load!
+12-18 18:31:49.698  3189  3296 E TaskPersister: File error accessing recents directory (directory doesn't exist?).
+12-18 18:31:49.866  2979  3173 D audio-subMixingFactory: out_standby_subMixingPCM: out_stream(0xea3f9000) usecase: [0]PCM_NORMAL
+12-18 18:31:49.866  2979  3173 I audio-subMixingFactory: ++[usecase_change_validate_l_sm:1237], dev masks:0x1, is_standby:1, out usecase:[0]PCM_NORMAL
+12-18 18:31:49.866  2979  3173 I audio-subMixingFactory: --[usecase_change_validate_l_sm:1247], dev masks:0, is_standby:1, out usecase:[0]PCM_NORMAL
+12-18 18:31:49.866  2979  3173 I amlaudioMixer: [delete_mixer_input_port:173] input port:[0]PCM_SYSTEM
+12-18 18:31:49.868  3189  3740 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=false
+12-18 18:31:49.932 30989 31105 I OMXClient: IOmx service obtained
+12-18 18:31:49.933  3083  3126 I OMXMaster: makeComponentInstance(OMX.google.aac.decoder) in omx@1.0-service process
+12-18 18:31:49.984 30989 31105 I AmAVUtils: AmAVUtils::getComponentRole isEncoder :0 mime:audio/mp4a-latm 
+12-18 18:31:49.984 30989 31105 V AVUtils : AVUtils::getComponentRole
+12-18 18:31:49.986 30989 31105 I AmAVUtils: AmAVUtils::isAudioExtendFormat input = audio/mp4a-latm
+12-18 18:31:49.986  3083 30947 E OMXNodeInstance: setConfig(0xf271cc60:google.aac.decoder, ConfigPriority(0x6f800002)) ERROR: Undefined(0x80001001)
+12-18 18:31:49.986 30989 31105 I ACodec  : codec does not support config priority (err -2147483648)
+12-18 18:31:49.987  3083 30947 E OMXNodeInstance: getConfig(0xf271cc60:google.aac.decoder, ConfigAndroidVendorExtension(0x6f100004)) ERROR: Undefined(0x80001001)
+12-18 18:31:49.993  2978  2978 W AshmemAllocator: ashmem_create_region(8192) returning hidl_memory(0xf5696170, 8192)
+12-18 18:31:49.996  2978  2978 I chatty  : uid=1000(system) allocator@1.0-s identical 2 lines
+12-18 18:31:49.997  2978  2978 W AshmemAllocator: ashmem_create_region(8192) returning hidl_memory(0xf5696170, 8192)
+12-18 18:31:50.007  2978  2978 W AshmemAllocator: ashmem_create_region(32768) returning hidl_memory(0xf5696170, 32768)
+12-18 18:31:50.011  2978  2978 I chatty  : uid=1000(system) allocator@1.0-s identical 2 lines
+12-18 18:31:50.013  2978  2978 W AshmemAllocator: ashmem_create_region(32768) returning hidl_memory(0xf5696170, 32768)
+12-18 18:31:50.030  3083 31106 I SoftAAC2: Reconfiguring decoder: 0->44100 Hz, 0->2 channels
+12-18 18:31:50.038  2978  2978 W AshmemAllocator: ashmem_create_region(32768) returning hidl_memory(0xf5696170, 32768)
+12-18 18:31:50.041  2978  2978 I chatty  : uid=1000(system) allocator@1.0-s identical 2 lines
+12-18 18:31:50.042  2978  2978 W AshmemAllocator: ashmem_create_region(32768) returning hidl_memory(0xf5696170, 32768)
+12-18 18:31:50.071 30989 31088 W com.rezkatv: Accessing hidden method Landroid/media/AudioTrack$Builder;->setOffloadedPlayback(Z)Landroid/media/AudioTrack$Builder; (dark greylist, linking)
+12-18 18:31:50.071 30989 31088 W com.rezkatv: Accessing hidden method Landroid/media/AudioTrack$Builder;->setOffloadedPlayback(Z)Landroid/media/AudioTrack$Builder; (dark greylist, linking)
+12-18 18:31:50.079  3003 29943 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-18 18:31:50.079  3003 29943 D AudioFlinger: Client defaulted notificationFrames to 3675 for frameCount 11025
+12-18 18:31:50.097  3189  3740 D PowerManagerService: updateSuspendBlockerLocked mWakefulness=1,needWakeLockSuspendBlocker=true
+12-18 18:31:50.128  3300  3681 E bt_btif : register_notification_rsp: Avrcp device is not connected, handle: 0x0
+12-18 18:31:50.128  3300  3681 I chatty  : uid=1002(bluetooth) BluetoothAvrcpH identical 4 lines
+12-18 18:31:50.128  3300  3681 E bt_btif : register_notification_rsp: Avrcp device is not connected, handle: 0x0
+12-18 18:31:50.131  2979  5195 I audio-subMixingFactory: ++++[usecase_change_validate_l_sm:1269],continuous:0 dev masks:0, out masks:0, out usecase [0]PCM_NORMAL
+12-18 18:31:50.131  2979  5195 I audio-subMixingFactory: ----[usecase_change_validate_l_sm:1309], continuous:0 dev masks:0x1, out masks:0x1, out usecase [0]PCM_NORMAL
+12-18 18:31:50.131  2979  5195 I aml_audio_port: get_input_port_index(), samplerate 48000
+12-18 18:31:50.131  2979  5195 D aml_audio_port: [new_input_port:311] inport:[0]PCM_SYSTEM, rbuf size:6144, direct_on:0, format:0x1, rate:48000
+12-18 18:31:50.131  2979  5195 I amlaudioMixer: [init_mixer_input_port:156] input port:[0]PCM_SYSTEM, size 384 frames, frame_write_sum:176032768
+12-18 18:31:50.131  2979  5195 I aml_audio_port: get_input_port_index(), samplerate 48000
+12-18 18:31:50.131  2979  5195 I audio-subMixingFactory: [mixer_aux_buffer_write_sm:1122] stream 0xea3f9000 input port:[0]PCM_SYSTEM
+12-18 18:31:50.131  2979  5195 I audio-subMixingFactory: padding_bytes 16384
+12-18 18:31:50.131  2979  5195 I amlaudioMixer: [mixer_write_inport:274] input port:[0]PCM_SYSTEM is active now
+12-18 18:31:50.131  2979  5195 I audio-subMixingFactory: padding_bytes 14336
+12-18 18:31:50.131  2979  5195 I audio-subMixingFactory: padding_bytes 12288
+12-18 18:31:50.131  2979  5195 I audio-subMixingFactory: padding_bytes 10240
+12-18 18:31:50.146  2979  5195 I audio-subMixingFactory: padding_bytes 8192
+12-18 18:31:50.154  2979  5195 I audio-subMixingFactory: padding_bytes 6144
+12-18 18:31:50.162  2979  5195 I audio-subMixingFactory: padding_bytes 4096
+12-18 18:31:50.174  2979  5195 I audio-subMixingFactory: padding_bytes 2048
+12-18 18:31:50.210  2979  5195 W amlaudioMixer: mixer_get_presentation_position(), not valid now
+12-18 18:31:50.306  3083 30947 D AmlogicVideoDecoderAwesome: memset outputbuffer index=5
+12-18 18:31:50.345  3083 30947 D AmlogicVideoDecoderAwesome: memset outputbuffer index=6
+12-18 18:31:50.348  2976  3045 D SystemControl: [CPQControl]:sig_fmt = 1027
+12-18 18:31:50.348  2976  3045 D SystemControl: [CPQControl]:source_input: 10
+12-18 18:31:50.348  2976  3045 D SystemControl: [CPQControl]:sig_fmt: 0x403(1027)
+12-18 18:31:50.348  2976  3045 D SystemControl: [CPQControl]:trans_fmt: 0x0
+12-18 18:31:50.348  2976  3045 D SystemControl: [CPQControl]:GetHDRMode: mode is 16
+12-18 18:31:50.348  2976  3045 D SystemControl: [CPQControl]:Same signal,no need load!
+12-18 18:31:50.396  3083 30947 D AmlogicVideoDecoderAwesome: memset outputbuffer index=7
+12-18 18:31:52.183  2992  3079 E MesonHwc: mi version
+12-18 18:31:53.201  2992  4397 E MesonHwc: mi version

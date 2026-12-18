@@ -42,7 +42,9 @@ class PlayerActivity : Activity() {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(movieKey + "_dur", 0L)
 
         fun clearPosition(context: Context, movieKey: String) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(movieKey).apply()
+            // Astra UPDATE#10 §3: удалять парный ключ _dur вместе с позицией
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove(movieKey).remove(movieKey + "_dur").apply()
         }
     }
 

@@ -358,8 +358,13 @@ object MirrorsApi {
         val audioNames: List<String>, val cc: List<Pair<String, String>>,
         // T12f: сериал — playlist.seasons[].episodes[] (один embed = весь сериал)
         val episodes: List<DatavexEpisode> = emptyList(),
-        val currentSeason: Int? = null, val currentEpisode: String? = null
-    )
+        val currentSeason: Int? = null, val currentEpisode: String? = null,
+        // Astra UPDATE#10 §1/§3: серия, реально выбранная на парсе (для ключа прогресса)
+        val playedSeason: Int? = null, val playedEpisode: String? = null
+    ) {
+        fun episode(season: Int, episode: String): DatavexEpisode? =
+            episodes.firstOrNull { it.season == season && it.episode == episode }
+    }
 
     data class DatavexEpisode(
         val season: Int, val episode: String, val hls: String?, val audioNames: List<String>
@@ -448,7 +453,7 @@ object MirrorsApi {
                 val ce = cur?.groupValues?.get(2)
                 val pick = episodes.firstOrNull { it.season == cs && it.episode == ce } ?: episodes.first()
                 android.util.Log.i("MirrorsApi", "datavex series: title=$title seasons=${sm.size} episodes=${episodes.size} current=S$cs-E$ce -> S${pick.season}-E${pick.episode} audio=${pick.audioNames.size}")
-                return CollapsStreams(title ?: "", pick.hls, null, pick.audioNames, cc, episodes, cs, ce)
+                return CollapsStreams(title ?: "", pick.hls, null, pick.audioNames, cc, episodes, cs, ce, pick.season, pick.episode)
             }
         }
         // фильм: hls/dash/audio в JS-объекте makePlayer (ключи без кавычек) — терпим оба варианта
