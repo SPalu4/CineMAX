@@ -1,0 +1,39 @@
+FRAME *http2.SettingsFrame sid=0 len=18
+FRAME *http2.WindowUpdateFrame sid=0 len=4
+FRAME *http2.SettingsFrame sid=0 len=0
+FRAME *http2.HeadersFrame sid=1 len=75
+CASE HEADERS blocklen=75 hex=4e0334303376872507b649681d856196c361be94
+    hdr :status: 403
+    hdr server: cloudflare
+    hdr date: Fri, 18 Dec 2026 09:58:23 GMT
+    hdr content-type: text/html
+    hdr content-length: 553
+    hdr cf-ray: a6bd4f0e7dedf7f1-LHR
+FRAME *http2.DataFrame sid=1 len=553
+sni=ECH outer=ech.com ip=biz-edge auth=biz ip=104.21.14.79    auth=filmix.biz  status=403 len=553 "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<"
+FRAME *http2.SettingsFrame sid=0 len=18
+FRAME *http2.WindowUpdateFrame sid=0 len=4
+FRAME *http2.SettingsFrame sid=0 len=0
+FRAME *http2.HeadersFrame sid=1 len=75
+CASE HEADERS blocklen=75 hex=4e0334303376872507b649681d856196c361be94
+    hdr :status: 403
+    hdr server: cloudflare
+    hdr date: Fri, 18 Dec 2026 09:58:46 GMT
+    hdr content-type: text/html
+    hdr content-length: 553
+    hdr cf-ray: a6bd4f9a5f4ce536-LHR
+FRAME *http2.DataFrame sid=1 len=553
+sni=ECH outer=ech.com ip=gg-edge auth=gg ip=104.26.6.102    auth=filmix.gg   status=403 len=553 "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<"
+FRAME *http2.SettingsFrame sid=0 len=18
+FRAME *http2.WindowUpdateFrame sid=0 len=4
+FRAME *http2.SettingsFrame sid=0 len=0
+FRAME *http2.HeadersFrame sid=1 len=75
+CASE HEADERS blocklen=75 hex=4e0334303376872507b649681d856196c361be94
+    hdr :status: 403
+    hdr server: cloudflare
+    hdr date: Fri, 18 Dec 2026 09:59:08 GMT
+    hdr content-type: text/html
+    hdr content-length: 553
+    hdr cf-ray: a6bd502638afdfb4-LHR
+FRAME *http2.DataFrame sid=1 len=553
+sni=ECH outer=ech.com ip=gg-edge auth=biz ip=104.26.6.102    auth=filmix.biz  status=403 len=553 "<html>\r\n<head><title>403 Forbidden</title></head>\r\n<body>\r\n<"

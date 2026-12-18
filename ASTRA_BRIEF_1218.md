@@ -60,3 +60,51 @@
 - `app/libs/cinemautls.aar` — собранный AAR
 - `experiments/utls_probe/` — зонд CF/uTLS + результаты 18.12
 - `docs/` — статус проекта
+
+---
+## UPDATE 18.12 evening #2 (после build90b на стике)
+
+### Вердикты ПК-проб (utls-wrapper/cmd + h1probe)
+1. CF-edge ВСЕГДА согласует h2, даже если клиент предлагает только http/1.1
+   (FetchH1Proto c ALPN=["http/1.1"] -> NegotiatedProtocol=h2). "Честный h1"
+   через ECH-туннель невозможен — Edge форсирует h2 на 443.
+2. Валидный h2-фрейминг (preface+SETTINGS+HEADERS) через ECH с ПК получает
+   ПОЛНОЦЕННЫЙ ответ: :status 403, server cloudflare, content-length 553,
+   cf-ray a6bd4f0e...-LHR (3/3 комбинации edge x authority). Туннель и h2 живы;
+   403 — это WAF-блок самого запроса (минимальный набор заголовков в пробe).
+3. Разгадка close-соединений на стике: стек build88b показал Http1ExchangeCodec —
+   OkHttp на кастомном Socket НЕ видит ALPN и шлёт h1-текст по h2-туннелю ->
+   CF закрывает. Т.е. "Filmix режется" = не TLS/ECH, а протокольный mismatch.
+
+### Что сделано в коде
+- FetchH2Page (Go, x/net/http2 framer+hpack): полный браузерный набор заголовков
+  (sec-ch-ua*, sec-fetch-*, UA Chrome/126, accept-encoding gzip,deflate) через
+  ECH-туннель; подключён в FilmixApi.fetchPage через reflection (работает и со
+  старым AAR — метод отсутствует -> NoSuchMethod -> тихий пропуск).
+- Все 12 экспортированных Go-функций обёрнуты в recover -> паника больше не
+  SIGABRT-убивает процесс, а возвращается строкой "ERR panic: ...".
+- Параллельная загрузка Filmix+Rezka в loadSingle (карточки ~7 с вместо ~1 мин)
+  + filmixDead-кэш на сессию после "failed all attempts".
+
+### Новые находки (вопросы к Астре)
+Q1. На стике GoH2 -> "ERR handshake: EOF" (TLS-хендшейк рвётся), хотя
+    UTlsSocketFactory.dialChromeECH на том же стике раннее давал
+    "ECH dial filmix.gg via 104.21.14.79 OK: TLS 1.3 alpn=h2".
+    Отличия GoH2: outerSNI="cloudflare-ech.com" жёстко, ECH-конфиг filmix.biz,
+    вторая одновременная ECH-коннекция (DoH+ECH уже использовались).
+    Гипотезы: (a) TSPU режет вторую ECH-коннекцию к тому же IP; (b) нужен
+    public_name из ECH-конфига как outer SNI вместо cloudflare-ech.com;
+    (c) дедлайн/тайминг. Что пробовать первым?
+Q2. DoH filmix.gg -> panic "assignment to entry in nil map" (filmix.biz ок).
+    У filmix.gg НЕТ ech= в HTTPS-записи (ПК-проба: ERR no-ech-param).
+    Похоже на запись в nil-map при разборе ответа без Answer/ech. Где именно
+    в ResolveViaDoH/dohQuery? (в текущем коде map нет — возможно в x/net v0.33
+    framer/hpack при unusual frames; старый AAR этой паники не имел.)
+Q3. Если GoH2 с полными заголовками всё равно 403 — какой следующий ход против
+    CF WAF: (a) имитировать HTTP/2 SETTINGS-fingerprint браузера (порядок/значения
+    SETTINGS frame), (b) заголовок cookie cf_clearance (нужен JS-challenge),
+    (c) признать Filmix мёртвым на стике и жить на Rezka?
+Q4. Сейчас Filmix на стике фактически мёртв (WAF 403 + протокольный mismatch),
+    каталог живой через Rezka (18+ позиций, постеры грузятся). Есть ли смысл
+    дальше вкладываться в Filmix, или приоритет — Detail/Player через rezka-ajax
+    (tid-cache уже есть)?

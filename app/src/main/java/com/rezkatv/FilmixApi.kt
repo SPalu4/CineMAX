@@ -1,4 +1,5 @@
 package com.rezkatv
+import cinemautls.Cinemautls
 
 import org.json.JSONObject
 import okhttp3.OkHttpClient
@@ -286,6 +287,29 @@ object FilmixApi {
         if (filmixDead) return ""
         val url = if (path.startsWith("http")) path else "$BASE/$path"
         var lastErr = ""
+
+        // T8-d: h2-клиент на Go-стороне через ECH-туннель. Вердикт ПК-пробы 18.12:
+        // CF-edge ВСЕГДА согласует h2 (даже при ALPN-only http/1.1), а OkHttp на
+        // кастомном сокете не видит ALPN и шлёт h1-текст → CF закрывает соединение.
+        // Reflection: со старым AAR метод отсутствует — молча пропускаем.
+        runCatching {
+            val reqPath = if (path.startsWith("http")) (java.net.URI(path).path ?: "/") else if (path.isBlank()) "/" else path
+            val ech = Cinemautls.fetchECH("filmix.biz")?.substringBefore(",")
+            val ip = Cinemautls.resolveHost("filmix.biz")?.substringBefore(",")?.trim()
+            if (!ech.isNullOrBlank() && !ip.isNullOrBlank()) {
+                val m = Cinemautls::class.java.getMethod("fetchH2Page",
+                    String::class.java, String::class.java, String::class.java,
+                    String::class.java, String::class.java, String::class.java)
+                val out = m.invoke(null, "$ip:443", ech, "cloudflare-ech.com", "filmix.biz", reqPath,
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36") as String
+                val st = out.lineSequence().firstOrNull()?.take(24) ?: "?"
+                android.util.Log.e("FilmixApi", "GoH2 $reqPath -> $st len=${out.length}")
+                if (out.contains("shortstory")) return out
+                lastErr = "goH2:$st"
+            }
+        }.getOrElse {
+            android.util.Log.w("FilmixApi", "GoH2 unavailable: ${(it.cause ?: it).javaClass.simpleName}")
+        }
 
         // --- 1. Попытка через прокси (если включен) ---
         if (USE_PROXY) {
