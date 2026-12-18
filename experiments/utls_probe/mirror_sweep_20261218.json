@@ -1,0 +1,148 @@
+[
+ {
+  "mirror": "https://hdrezka.me",
+  "id": 91318,
+  "tid": 672,
+  "home_len": 7051,
+  "anubis": true,
+  "anubis_solved_len": 417279,
+  "login": "{\"success\":true}",
+  "ajax_success": true,
+  "premium_content": 1,
+  "ajax_msg": "",
+  "qualities": [
+   "360p",
+   "480p",
+   "720p",
+   "1080p"
+  ],
+  "playlist_dur_sec": 60.1,
+  "playlist_segs": 11,
+  "verdict": "ЗАГЛУШКА"
+ },
+ {
+  "mirror": "https://hdrezka.me",
+  "id": 29496,
+  "tid": 18,
+  "home_len": 7051,
+  "anubis": true,
+  "anubis_solved_len": 417279,
+  "login": "{\"success\":true}",
+  "ajax_success": false,
+  "premium_content": null,
+  "ajax_msg": "Время сессии истекло. Пожалуйста, обновите страниц",
+  "qualities": []
+ },
+ {
+  "mirror": "https://hdrezka.tv",
+  "id": 91318,
+  "tid": 672,
+  "error": "HTTPError: HTTP Error 403: Forbidden"
+ },
+ {
+  "mirror": "https://hdrezka.tv",
+  "id": 29496,
+  "tid": 18,
+  "error": "HTTPError: HTTP Error 403: Forbidden"
+ },
+ {
+  "mirror": "https://hdrezka.ag",
+  "id": 91318,
+  "tid": 672,
+  "home_len": 7051,
+  "anubis": true,
+  "error": "HTTPError: HTTP Error 404: Not Found"
+ },
+ {
+  "mirror": "https://hdrezka.ag",
+  "id": 29496,
+  "tid": 18,
+  "home_len": 7051,
+  "anubis": true,
+  "error": "HTTPError: HTTP Error 404: Not Found"
+ },
+ {
+  "mirror": "https://rezka.ag",
+  "id": 91318,
+  "tid": 672,
+  "home_len": 7051,
+  "anubis": true,
+  "anubis_solved_len": 417002,
+  "login": "{\"success\":true}",
+  "ajax_success": true,
+  "premium_content": 1,
+  "ajax_msg": "",
+  "ajax_raw": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":false,\"quality\":false,\"subtitle\":false,\"subti"
+ },
+ {
+  "mirror": "https://rezka.ag",
+  "id": 29496,
+  "tid": 18,
+  "home_len": 7051,
+  "anubis": true,
+  "anubis_solved_len": 417002,
+  "login": "{\"success\":true}",
+  "ajax_success": false,
+  "premium_content": null,
+  "ajax_msg": "Время сессии истекло. Пожалуйста, обновите страниц",
+  "qualities": []
+ },
+ {
+  "mirror": "https://rezka.fi",
+  "id": 91318,
+  "tid": 672,
+  "home_len": 23903,
+  "anubis": false,
+  "login": "{\"success\":true}",
+  "ajax_success": true,
+  "premium_content": 1,
+  "ajax_msg": "",
+  "qualities": [
+   "360p",
+   "480p",
+   "720p",
+   "1080p"
+  ],
+  "playlist_dur_sec": 60.1,
+  "playlist_segs": 11,
+  "verdict": "ЗАГЛУШКА"
+ },
+ {
+  "mirror": "https://rezka.fi",
+  "id": 29496,
+  "tid": 18,
+  "home_len": 23903,
+  "anubis": false,
+  "login": "{\"success\":true}",
+  "ajax_success": false,
+  "premium_content": null,
+  "ajax_msg": "Время сессии истекло. Пожалуйста, обновите страниц",
+  "qualities": []
+ },
+ {
+  "mirror": "https://hdrezka-home.tv",
+  "id": 91318,
+  "tid": 672,
+  "home_len": 7051,
+  "anubis": true,
+  "anubis_solved_len": 417961,
+  "login": "{\"success\":true}",
+  "ajax_success": true,
+  "premium_content": 1,
+  "ajax_msg": "",
+  "ajax_raw": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":false,\"quality\":false,\"subtitle\":false,\"subti"
+ },
+ {
+  "mirror": "https://hdrezka-home.tv",
+  "id": 29496,
+  "tid": 18,
+  "home_len": 7051,
+  "anubis": true,
+  "anubis_solved_len": 417961,
+  "login": "{\"success\":true}",
+  "ajax_success": false,
+  "premium_content": null,
+  "ajax_msg": "Время сессии истекло. Пожалуйста, обновите страниц",
+  "qualities": []
+ }
+]

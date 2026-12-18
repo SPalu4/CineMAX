@@ -1,0 +1,158 @@
+{
+ "python": {
+  "home": {
+   "status": 200,
+   "len": 7051,
+   "anubis": true,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!doctype html><html lang=\"ru\"><head><title>Проверяем, что вы не бот!</title><link rel=\"stylesheet\" "
+  },
+  "anubis_solve": {
+   "status": 200,
+   "len": 417279,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!DOCTYPE html><!--[if lt IE 7 ]> <html class=\"ie6\"> <![endif]--><!--[if IE 7 ]>"
+  },
+  "home2": {
+   "status": 200,
+   "len": 417279,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!DOCTYPE html><!--[if lt IE 7 ]> <html class=\"ie6\"> <![endif]--><!--[if IE 7 ]> <html class=\"ie7\"> "
+  },
+  "login": {
+   "status": 200,
+   "len": 16,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "{\"success\":true}",
+   "extra": "{\"success\":true}"
+  },
+  "card": {
+   "status": 200,
+   "len": 21331,
+   "anubis": false,
+   "wall_premium": true,
+   "initCDN": false,
+   "head": "<!DOCTYPE html><!--[if (gt IE 9)|!(IE)]><!--> <html xmlns=\"http://www.w3.org/1999/xhtml\" dir=\"ltr\" l"
+  },
+  "ajax": {
+   "status": 200,
+   "len": 8074,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":\"[360p]https:\\/\\/voidcrystal.org\\/93f32662dec",
+   "extra": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":\"[360p]https:\\/\\/voidcrystal.org\\/93f32662dec9fc45725e0af32e118af1:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFJkS0JSZ3ZCeGJSWXpyTkhyb3hUTnM0UXVYTFhuVkxoYTV6a2hqNkxPRzQ9\\/1\\/5\\/3\\/6\\/4\\/2\\/4\\/"
+  }
+ },
+ "chrome_124": {
+  "home": {
+   "status": 200,
+   "len": 7051,
+   "anubis": true,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!doctype html><html lang=\"ru\"><head><title>Проверяем, что вы не бот!</title><link rel=\"stylesheet\" "
+  },
+  "anubis_solve": {
+   "status": 302,
+   "len": 42,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<a href=\"https://hdrezka.me/\">Found</a>.\n\n"
+  },
+  "home2": {
+   "status": 200,
+   "len": 417279,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!DOCTYPE html><!--[if lt IE 7 ]> <html class=\"ie6\"> <![endif]--><!--[if IE 7 ]> <html class=\"ie7\"> "
+  },
+  "login": {
+   "status": 200,
+   "len": 16,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "{\"success\":true}",
+   "extra": "{\"success\":true}"
+  },
+  "card": {
+   "status": 302,
+   "len": 8,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "Redirect"
+  },
+  "ajax": {
+   "status": 200,
+   "len": 8074,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":\"[360p]https:\\/\\/voidcrystal.org\\/3ad88338961",
+   "extra": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":\"[360p]https:\\/\\/voidcrystal.org\\/3ad88338961cfd843af1e14788654d25:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0amx4MkFrVTc4UmtmVWVaTTRlSlUrMWFrYnhiZktiWmcwck13UkhOMllMSjJIMWs2NmcrVGF6alJzM3c1Qk1GMkZ3b056b0JjMTFuWmZmM2d3NGlTS3c9\\/1\\/5\\/3\\/6\\/4\\/2\\/4\\/"
+  }
+ },
+ "chrome_120": {
+  "home": {
+   "status": 200,
+   "len": 7051,
+   "anubis": true,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!doctype html><html lang=\"ru\"><head><title>Проверяем, что вы не бот!</title><link rel=\"stylesheet\" "
+  },
+  "anubis_solve": {
+   "status": 302,
+   "len": 42,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<a href=\"https://hdrezka.me/\">Found</a>.\n\n"
+  },
+  "home2": {
+   "status": 200,
+   "len": 417279,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!DOCTYPE html><!--[if lt IE 7 ]> <html class=\"ie6\"> <![endif]--><!--[if IE 7 ]> <html class=\"ie7\"> "
+  },
+  "login": {
+   "status": 200,
+   "len": 16,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "{\"success\":true}",
+   "extra": "{\"success\":true}"
+  },
+  "card": {
+   "status": 302,
+   "len": 8,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "Redirect"
+  },
+  "ajax": {
+   "status": 200,
+   "len": 8074,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":\"[360p]https:\\/\\/voidcrystal.org\\/9ee142e5151",
+   "extra": "{\"success\":true,\"message\":\"\",\"premium_content\":1,\"url\":\"[360p]https:\\/\\/voidcrystal.org\\/9ee142e5151b2c4cf3ebe2345da51c38:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0amx4MkFrVTc4UmtmVWVaTTRlSlUrMWFrYnhiZktiWmcwck13UkhOMllMSjJIMWs2NmcrVGF6alJzM3c1Qk1GMkJxdUh5MWdySHJLRGczR3ovTkpOZHc9\\/1\\/5\\/3\\/6\\/4\\/2\\/4\\/"
+  }
+ }
+}

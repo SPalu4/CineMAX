@@ -1,0 +1,73 @@
+{
+ "python": {
+  "home": {
+   "status": 200,
+   "len": 2239,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004yn\u001bɕ?\u0007Y2l^tD9%F\"\u0014\u001dg0\u0018x\u001a7$Ge#\u0004ΎE\u0004\u000b$\u000b,\u0016e\u0001ZcE+T¾\u0011\u0016͞A\u0002\u0000S;:X\u0011p_MF\u0014\u0006j\u0018k\t\u0011%V6$\u0014S\u0011GL\u001fQL\u001f6$$\u0019)S}\f>K\u001e"
+  },
+  "login": {
+   "status": 200,
+   "len": 2235,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004yn\u001bɕ?\u0007Y2n6/$bsBKōDz):1\u0018xd.(\u0011`H1\b`dvb,@kXH~W\u0017<T3H\u0015`Uuw~R\u0014|Ɉ@\rZ\u0015?!$QߵتU\u0007b*5]XC}\u0014?_#ކYD>>G_ɵjN5",
+   "extra": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004yn\u001bɕ?\u0007Y2n6/$bsBKōDz):1\u0018xd.(\u0011`H1\b`dvb,@kXH~W\u0017<T3H\u0015`Uuw~R\u0014|Ɉ@\rZ\u0015?!$QߵتU\u0007b*5]XC}\u0014?_#ކYD>>G_ɵjN5ՐE\u000fAеT\u000e(U\u0016\f\u0004\r\\+25`K{)Q)s{TJg\"Ǔ\u000bx\u0003\u001bKESpNުUT\u0011Ȑ\u000e#.\u0005\u001e\u0014k2_\r\\0fw\u00066)F¬HH݂j!U\u0004\"R\u0004q%-2\"\"\u0011\u000fx\u0018]V5\u001aR0qb=\u0019\u001e=߀@UK"
+  },
+  "card": {
+   "status": 200,
+   "len": 2259,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004yn\u001bIv?\u0007\tn6/n\u0014D[JC1\u0006\u0003O,ET\u0015%1\u001e\u0001\u001d\u0011\u0010,\u0000\u0000A/\u0001h5/_\u0015\u0002G\bN5=] \u0002LN\\b=5\u001eRAX'$깖\u0018YJ\u0012ZQL\u001fS}>lO)9\u0013}\u0004>\\YS\tY\u0010\u0004"
+  },
+  "ajax": {
+   "status": 200,
+   "len": 2203,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004yn\u001bɕ?\u0007Y2l^D(6'D[H\f\u0006\u0003Ouw5Yf\u0017QU\bl$1\b`dvb,@kXH~W\u0017<T3H\u0015`Uuw~R\u0014k7\u0002Ɉ@\rz\r?!\"qߵت\u0006\u0004b*u]H#}<Jcֆ>\u0003}<\u0005}A",
+   "extra": "\u001f\b\u0000\u0000\u0000\u0000\u0000\u0004yn\u001bɕ?\u0007Y2l^D(6'D[H\f\u0006\u0003Ouw5Yf\u0017QU\bl$1\b`dvb,@kXH~W\u0017<T3H\u0015`Uuw~R\u0014k7\u0002Ɉ@\rz\r?!\"qߵت\u0006\u0004b*u]H#}<Jcֆ>\u0003}<\u0005}A?g\u001b2kj\u0011\u001fkI5\u001cP,\u0018\b\u001aVcjbgz)Z/S)\u000bTJgbǗS\u0003ꍥ-9ehkC\bdH]kѽ\u0011\u0017\u0002ǊʵX\u0006n@wO{,P\u0003\u001bX\u0014#Q^$n)Zڐ*\u00021A){\\I\u000b8vC\u001eE|Ϫ׌\u0006\f<\u001eL'G\u001bP\u001f*ve$`r\u0014I\u0015_\u001dj,\u0015\u000b'\u0019*4VT\\D\"֏Lѡ!\u0011}\u0016#\u001a*WφEA\u001cM|v)\u001b\u001c#$#\u001akC\u001e.\u0011*\u001fT0\nx\b|!/^\u00166\u0012/.Θb%\u0019Wu\u000b\u000fY-\u0017\u0005\u001d8%wu~eAWG<.\u0002*\u0004"
+  }
+ },
+ "chrome_120": {
+  "home": {
+   "status": 200,
+   "len": 7051,
+   "anubis": true,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!doctype html><html lang=\"ru\"><head><title>Проверяем, что вы не бот!</title><link rel=\"stylesheet\" "
+  },
+  "login": {
+   "status": "ERR TLSClientException: failed to do request: Post \"https://hdrezka.me/ajax/login/\": EOF",
+   "len": 0,
+   "anubis": false,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": ""
+  },
+  "card": {
+   "status": 200,
+   "len": 7051,
+   "anubis": true,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!doctype html><html lang=\"ru\"><head><title>Проверяем, что вы не бот!</title><link rel=\"stylesheet\" "
+  },
+  "ajax": {
+   "status": 200,
+   "len": 7051,
+   "anubis": true,
+   "wall_premium": false,
+   "initCDN": false,
+   "head": "<!doctype html><html lang=\"ru\"><head><title>Проверяем, что вы не бот!</title><link rel=\"stylesheet\" ",
+   "extra": "<!doctype html><html lang=\"ru\"><head><title>Проверяем, что вы не бот!</title><link rel=\"stylesheet\" href=\"/.within.website/x/xess/xess.min.css?cachebuster=v1.27.0\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\"><meta name=\"robots\" content=\"noindex,nofollow\"><style>\n        bod"
+  }
+ }
+}

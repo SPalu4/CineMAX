@@ -1,0 +1,45 @@
+{
+ "ajax": {
+  "success": true,
+  "premium_content": 1,
+  "message": ""
+ },
+ "streams": {
+  "360p": "https://voidcrystal.org/bbc8a18b3ba58f3f81eaed3d92f5a7fb:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFhUYUo4RWswQkl4cFJvQkl6Q1dpUGdJejVuU2VSTmE1Tmg5Vjc0RjNFVTg9/1/5/3/6/4/2/4/zrkms.mp4:hls:manifest.m3u8",
+  "480p": "https://voidcrystal.org/bbc8a18b3ba58f3f81eaed3d92f5a7fb:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFhUYUo4RWswQkl4cFJvQkl6Q1dpUGdJejVuU2VSTmE1Tmg5Vjc0RjNFVTg9/1/5/3/6/4/2/4/zrkms.mp4:hls:manifest.m3u8",
+  "720p": "https://voidcrystal.org/bbc8a18b3ba58f3f81eaed3d92f5a7fb:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFhUYUo4RWswQkl4cFJvQkl6Q1dpUGdJejVuU2VSTmE1Tmg5Vjc0RjNFVTg9/1/5/3/6/4/2/4/zrkms.mp4:hls:manifest.m3u8",
+  "1080p": "https://voidcrystal.org/bbc8a18b3ba58f3f81eaed3d92f5a7fb:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFhUYUo4RWswQkl4cFJvQkl6Q1dpUGdJejVuU2VSTmE1Tmg5Vjc0RjNFVTg9/1/5/3/6/4/2/4/zrkms.mp4:hls:manifest.m3u8",
+  "<span class=\"pjs-prem-quality\">1080p Ultra<img src=\"https://static.hdrezka.ac/templates/hdrezka/images/prem-icon.svg\" alt=\"\"></span>": "https://voidcrystal.org/bbc8a18b3ba58f3f81eaed3d92f5a7fb:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFhUYUo4RWswQkl4cFJvQkl6Q1dpUGdJejVuU2VSTmE1Tmg5Vjc0RjNFVTg9/1/5/3/6/4/2/4/zrkms.mp4:hls:manifest.m3u8",
+  "<span class=\"pjs-prem-quality\">2K<img src=\"https://static.hdrezka.ac/templates/hdrezka/images/prem-icon.svg\" alt=\"\"></span>": "https://voidcrystal.org/bbc8a18b3ba58f3f81eaed3d92f5a7fb:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFhUYUo4RWswQkl4cFJvQkl6Q1dpUGdJejVuU2VSTmE1Tmg5Vjc0RjNFVTg9/1/5/3/6/4/2/4/zrkms.mp4:hls:manifest.m3u8",
+  "<span class=\"pjs-prem-quality\">4K<img src=\"https://static.hdrezka.ac/templates/hdrezka/images/prem-icon.svg\" alt=\"\"></span>": "https://voidcrystal.org/bbc8a18b3ba58f3f81eaed3d92f5a7fb:2026121905:S2g0ZTVwcjNvZDRmZUhKdjJycXR0dmQ3TVRFUWpIVHNwTFloQ3JMVnY0bkRoSzB3M2JSNzdCWEdYb0p1SEVrcFhUYUo4RWswQkl4cFJvQkl6Q1dpUGdJejVuU2VSTmE1Tmg5Vjc0RjNFVTg9/1/5/3/6/4/2/4/zrkms.mp4:hls:manifest.m3u8"
+ },
+ "check": {
+  "360p": {
+   "error": "URLError: <urlopen error _ssl.c:1015: The handshake operation timed out>"
+  },
+  "480p": {
+   "bytes_total": null,
+   "duration_sec": null
+  },
+  "720p": {
+   "bytes_total": null,
+   "duration_sec": null
+  },
+  "1080p": {
+   "bytes_total": null,
+   "duration_sec": null
+  },
+  "<span class=\"pjs-prem-quality\">1080p Ultra<img src=\"https://static.hdrezka.ac/templates/hdrezka/images/prem-icon.svg\" alt=\"\"></span>": {
+   "bytes_total": null,
+   "duration_sec": null
+  },
+  "<span class=\"pjs-prem-quality\">2K<img src=\"https://static.hdrezka.ac/templates/hdrezka/images/prem-icon.svg\" alt=\"\"></span>": {
+   "bytes_total": null,
+   "duration_sec": null
+  },
+  "<span class=\"pjs-prem-quality\">4K<img src=\"https://static.hdrezka.ac/templates/hdrezka/images/prem-icon.svg\" alt=\"\"></span>": {
+   "bytes_total": null,
+   "duration_sec": null
+  }
+ }
+}
