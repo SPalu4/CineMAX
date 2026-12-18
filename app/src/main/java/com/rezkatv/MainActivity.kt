@@ -25,6 +25,12 @@ class MainActivity : Activity() {
     private lateinit var sideList: LinearLayout
     private var activeChip = "Все фильмы"
 
+    // Иконки категорий — из референса MAXimaTOR-TV-v3.html (.category button .ico)
+    private val catIcons = mapOf(
+        "Все фильмы" to "⌂", "Новинки" to "✦", "Боевики" to "ϟ", "Драмы" to "◈",
+        "Фантастика" to "✧", "Комедии" to "☻", "Сериалы" to "▣", "Аниме" to "✿"
+    )
+
     // пути — категории filmix.gg (премиум-стена Rezka отдаёт одну и ту же
     // страницу для всех путей, поэтому каталог берём с Filmix)
     private val categories = listOf(
@@ -82,7 +88,12 @@ class MainActivity : Activity() {
             textSize = 12f
             gravity = Gravity.CENTER_VERTICAL
             isFocusable = true
-            background = Ui.rounded(0x0BFFFFFF, 12, Ui.STROKE, 1)
+            defaultFocusHighlightEnabled = false
+            // 18.12 (UI#1): фокус поиска был невидим — как и сайдбар, теперь кольцо
+            background = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), Ui.rounded(0x14FFFFFF, 12, Ui.FOCUS, 2))
+                addState(intArrayOf(), Ui.rounded(0x0BFFFFFF, 12, Ui.STROKE, 1))
+            }
             setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9))
             setOnClickListener { showSearchDialog() }
         }
@@ -151,14 +162,24 @@ class MainActivity : Activity() {
         }
         sideList.addView(label)
         for ((name, _) in categories) {
-            val item = TextView(this).apply {
-                text = name
+            val active = name == activeChip
+            val item = SidebarItem(this).apply {
+                val icon = catIcons[name].orEmpty()
+                val sp = SpannableString("$icon  $name")
+                // референс: у активной категории иконка акцентного цвета
+                if (active && icon.isNotEmpty()) {
+                    sp.setSpan(ForegroundColorSpan(Ui.ACCENT), 0, icon.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                text = sp
                 textSize = 13f
                 isFocusable = true
-                val isActive = name == activeChip
-                setTextColor(if (isActive) Ui.ACCENT_DARK else Ui.TEXT)
-                background = if (isActive) Ui.rounded(Ui.ACCENT, 10) else Ui.rounded(0, 10)
-                setPadding(Ui.dp(12), Ui.dp(9), Ui.dp(12), Ui.dp(9))
+                isActive = active
+                // референс: обычный текст приглушённый, активный/в фокусе — белый
+                setTextColor(android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf(0)),
+                    intArrayOf(Ui.TEXT, if (active) Ui.TEXT else Ui.MUTED)
+                ))
+                setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(10), Ui.dp(9))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).also { it.bottomMargin = Ui.dp(4) }
@@ -166,6 +187,15 @@ class MainActivity : Activity() {
             }
             sideList.addView(item)
         }
+    }
+
+    /** Фокус на активную категорию сайдбара — фолбэк, когда в контенте нечего фокусировать. */
+    private fun focusActiveSidebar(): Boolean {
+        for (i in 0 until sideList.childCount) {
+            val v = sideList.getChildAt(i)
+            if (v is SidebarItem && v.isActive) return v.requestFocus()
+        }
+        return false
     }
 
     private fun onChipClick(name: String) {
@@ -279,7 +309,16 @@ class MainActivity : Activity() {
                         })
                     }
                     contentCol.addView(row)
-                    contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
+                    contentCol.post {
+                        // UI#1: не красть фокус, если пользователь ушёл в сайдбар —
+                        // перерендер каталога (Filmix-подмена T8c) не должен выдёргивать его на сетку
+                        val cur = currentFocus
+                        val sideHasFocus = cur != null && sideList.indexOfChild(cur) >= 0
+                        if (!sideHasFocus) {
+                            val f = firstFocusableIn(contentCol)
+                            if (f != null) f.requestFocus() else focusActiveSidebar()
+                        }
+                    }
                 } else {
                     android.util.Log.e("RezkaTV", "category '$path' failed both sources")
                     contentCol.addView(emptyState(
@@ -304,7 +343,16 @@ class MainActivity : Activity() {
             })
         }
         contentCol.addView(row)
-        contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
+        contentCol.post {
+                        // UI#1: не красть фокус, если пользователь ушёл в сайдбар —
+                        // перерендер каталога (Filmix-подмена T8c) не должен выдёргивать его на сетку
+                        val cur = currentFocus
+                        val sideHasFocus = cur != null && sideList.indexOfChild(cur) >= 0
+                        if (!sideHasFocus) {
+                            val f = firstFocusableIn(contentCol)
+                            if (f != null) f.requestFocus() else focusActiveSidebar()
+                        }
+                    }
     }
 
     private fun emptyState(text: String): TextView {
@@ -455,12 +503,62 @@ class MainActivity : Activity() {
                 contentCol.removeAllViews()
                 if (result.isNotEmpty()) {
                     contentCol.addView(buildRow("Результаты: $query", result))
-                    contentCol.post { firstFocusableIn(contentCol)?.requestFocus() }
+                    contentCol.post {
+                        // UI#1: не красть фокус, если пользователь ушёл в сайдбар —
+                        // перерендер каталога (Filmix-подмена T8c) не должен выдёргивать его на сетку
+                        val cur = currentFocus
+                        val sideHasFocus = cur != null && sideList.indexOfChild(cur) >= 0
+                        if (!sideHasFocus) {
+                            val f = firstFocusableIn(contentCol)
+                            if (f != null) f.requestFocus() else focusActiveSidebar()
+                        }
+                    }
                 } else {
                     contentCol.addView(emptyState("Ничего не найдено по запросу «$query»"))
                 }
                 progress.visibility = View.GONE
             }
         }.start()
+    }
+}
+
+/**
+ * Элемент сайдбара «Библиотека» — по референсу MAXimaTOR-TV-v3.html:
+ *  · активная категория — светлая пилюля + лаймовая полоса слева у края
+ *    (в референсе: box-shadow: inset 2px 0 var(--accent));
+ *  · категория в фокусе — яркое кольцо с отступом (референс: button:focus
+ *    outline 3px solid accent, offset 2px) — D-pad-перемещение видно всегда;
+ *  · системный дефолтный хайлайт фокуса отключён (рисовали бы свой).
+ */
+private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
+    var isActive = false
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val r = android.graphics.RectF()
+
+    init { defaultFocusHighlightEnabled = false }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        val rad = Ui.dp(10).toFloat()
+        if (isActive) {
+            paint.style = android.graphics.Paint.Style.FILL
+            paint.color = 0x14FFFFFF
+            r.set(0f, 0f, width.toFloat(), height.toFloat())
+            canvas.drawRoundRect(r, rad, rad, paint)
+            paint.color = Ui.ACCENT
+            val bw = Ui.dp(3).toFloat()
+            r.set(0f, Ui.dp(4).toFloat(), bw, height - Ui.dp(4).toFloat())
+            canvas.drawRoundRect(r, bw, bw, paint)
+        }
+        if (isFocused) {
+            // кольцо рисуем ВНУТРИ границ вью (offset 2dp наружу обрезался клипом вью —
+            // видны были только дуги углов), поэтому сажаем его в pill-край
+            paint.style = android.graphics.Paint.Style.STROKE
+            paint.strokeWidth = Ui.dp(3).toFloat()
+            paint.color = Ui.FOCUS
+            val in1 = (Ui.dp(3) / 2).toFloat()
+            r.set(in1, in1, width - in1, height - in1)
+            canvas.drawRoundRect(r, rad, rad, paint)
+        }
+        super.onDraw(canvas)
     }
 }
