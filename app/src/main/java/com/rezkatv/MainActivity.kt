@@ -525,10 +525,10 @@ class MainActivity : Activity() {
 
 /**
  * Элемент сайдбара «Библиотека» — по референсу MAXimaTOR-TV-v3 (скрин пользователя 18.12):
- *  · активная категория — пилюля + ЛАЙМОВАЯ тонкая полоска, огибающая левый контур
- *    кнопки снаружи (хвостики по верх/низ кромке + скругления углов); срединная линия —
- *    на границе пилюли (внешняя половина срезается клипом), видимая ширина ~3dp в
- *    середине и ~1dp на хвостиках;
+ *  · активная категория — пилюля + ЛАЙМОВЫЙ «кистевой мазок», огибающий левый контур
+ *    кнопки (хвостики по верх/низ кромке + скругления углов + боковая): ширина по длине
+ *    дуги sin^0.85-профилем, концы плавно сходятся в «иголку» (~пиксель), середина
+ *    ~3.5dp; вся фигура внутри вью — никаких прямых срезов клипом;
  *  · категория под курсором D-pad (не активная) — пилюля + белый жирный текст,
  *    БЕЗ полоски и БЕЗ кольца (ровно как в референсе: при перемещении полоски не видно);
  *  · системный дефолтный хайлайт фокуса отключён (рисовали бы свой).
@@ -558,50 +558,68 @@ private class SidebarItem(ctx: android.content.Context) : TextView(ctx) {
             canvas.drawRoundRect(r, rad, rad, paint)
         }
         if (isActive) {
-            // лайм-полоска ОГИБАЕТ левый контур пилюли снаружи (референс): короткие
-            // хвостики вдоль верхней/нижней кромки + дуги скруглений углов + боковая.
-            // Срединная линия — НА границе пилюли: внешняя половина срезается клипом вью,
-            // поэтому видимая кромка тонкая (~3dp в середине, хвостики ~1dp) и сидит на кромке
+            // лайм-«кистевой мазок», огибающий левый контур пилюли (референс): вся
+            // полоска ЦЕЛИКОМ внутри вью (клип не режет — прямых срезов нет), ширина
+            // по длине дуги w(t)=wMax·sin(πt)^0.85 — концы плавно уходят в «иголку»
+            // (почти в пиксель), середина толще (~3.5dp); внешний край касается кромки
             paint.style = android.graphics.Paint.Style.FILL
             paint.color = Ui.ACCENT
-            val pr = Ui.dp(12).toFloat()          // радиус скругления пилюли
-            val ins = 0f                          // середина полоски = граница пилюли (сторона/кромка)
-            val tail = Ui.dp(7).toFloat()         // длина хвостиков по кромке
-            val pts = ArrayList<Pair<Float, Float>>()
-            fun arc(ax: Float, ay: Float, r: Float, a0: Float, a1: Float, n: Int) {
-                for (i in 0..n) {
-                    val a = Math.toRadians((a0 + (a1 - a0) * i / n).toDouble())
-                    pts.add((ax + r * Math.cos(a)).toFloat() to (ay + r * Math.sin(a)).toFloat())
+            val pr = Ui.dp(12).toFloat()       // радиус скругления пилюли
+            val ins = Ui.dp(2).toFloat()       // середина в 2dp от кромки: внешний край полоски касается границы
+            val tail = Ui.dp(6).toFloat()      // длина хвостиков по кромке
+            val pts = ArrayList<FloatArray>()
+            fun add(x: Float, y: Float) {
+                val last = pts.lastOrNull()
+                if (last == null || Math.hypot((x - last[0]).toDouble(), (y - last[1]).toDouble()) > 0.5) {
+                    pts.add(floatArrayOf(x, y))
                 }
             }
-            pts.add(pr + tail to ins)             // хвостик сверху (вдоль верхней кромки)
-            arc(pr, pr, pr - ins, 270f, 180f, 8)  // скругление верхнего левого угла
-            pts.add(ins to (h - pr))              // боковая вниз
-            arc(pr, h - pr, pr - ins, 180f, 90f, 8) // скругление нижнего левого угла
-            pts.add(pr + tail to (h - ins))       // хвостик снизу
+            fun arc(cx: Float, cy: Float, r: Float, a0: Float, a1: Float, n: Int) {
+                for (i in 0..n) {
+                    val a = Math.toRadians((a0 + (a1 - a0) * i / n).toDouble())
+                    add((cx + r * Math.cos(a)).toFloat(), (cy + r * Math.sin(a)).toFloat())
+                }
+            }
+            fun seg(x0: Float, y0: Float, x1: Float, y1: Float, n: Int) {
+                for (i in 1..n) add(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)
+            }
+            add(pr + tail, ins)                    // кончик хвостика сверху (сходится в точку)
+            seg(pr + tail, ins, pr, ins, 4)
+            arc(pr, pr, pr - ins, 270f, 180f, 14)  // скругление верхнего левого угла
+            seg(ins, pr, ins, h - pr, 8)           // боковая вниз
+            arc(pr, h - pr, pr - ins, 180f, 90f, 14) // скругление нижнего левого угла
+            seg(pr, h - ins, pr + tail, h - ins, 4)  // хвостик снизу
             val n = pts.size
-            val wMin = Ui.dp(5) / 2f              // 2.5dp полная ширина на хвостиках (видно ~1.2dp)
-            val wMax = Ui.dp(6).toFloat()         // 6dp полная (видно ~3dp в середине)
+            // длина дуги → t∈[0,1]; ширина sin^0.85: толстая середина, иголки на концах
+            val sArr = FloatArray(n)
+            for (i in 1 until n) {
+                sArr[i] = sArr[i - 1] + Math.hypot(
+                    (pts[i][0] - pts[i - 1][0]).toDouble(), (pts[i][1] - pts[i - 1][1]).toDouble()
+                ).toFloat()
+            }
+            val L = sArr[n - 1].coerceAtLeast(1f)
+            val wMax = Ui.dp(3) + Ui.dp(1) / 2f  // 3.5dp в самой толстой точке
             val nx = FloatArray(n); val ny = FloatArray(n); val hw = FloatArray(n)
             for (i in 0 until n) {
                 val j = if (i == 0) 0 else i - 1
                 val k = if (i == n - 1) n - 1 else i + 1
-                var dx = pts[k].first - pts[j].first
-                var dy = pts[k].second - pts[j].second
+                var dx = pts[k][0] - pts[j][0]
+                var dy = pts[k][1] - pts[j][1]
                 val len = Math.hypot(dx.toDouble(), dy.toDouble()).toFloat().coerceAtLeast(0.001f)
                 dx /= len; dy /= len
                 nx[i] = -dy; ny[i] = dx // нормаль наружу (путь идёт сверху вниз по левому краю)
-                val t = i.toFloat() / (n - 1)
-                hw[i] = (wMin + (wMax - wMin) * Math.sin(Math.PI * t).toFloat()) / 2f
+                val t = sArr[i] / L
+                val prof = Math.pow(Math.sin(Math.PI * t), 0.85)
+                hw[i] = (wMax * prof.toFloat()) / 2f
             }
             val path = android.graphics.Path()
             for (i in 0 until n) {
-                val (x, y) = pts[i]
+                val x = pts[i][0]; val y = pts[i][1]
                 val ox = x + nx[i] * hw[i]; val oy = y + ny[i] * hw[i]
                 if (i == 0) path.moveTo(ox, oy) else path.lineTo(ox, oy)
             }
             for (i in n - 1 downTo 0) {
-                val (x, y) = pts[i]
+                val x = pts[i][0]; val y = pts[i][1]
                 path.lineTo(x - nx[i] * hw[i], y - ny[i] * hw[i])
             }
             path.close()
