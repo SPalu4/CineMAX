@@ -199,3 +199,15 @@ player test on accessible stream, back-navigation to detail screen.
 - Implication for TTL measurement without premium: a non-premium account cannot get prem=0 via
   ajax for premium titles; prem=0 titles would need a title that is free for the account
   (unknown set — catalog HTML is walled, so free-title discovery via cards is blocked on this IP).
+
+## UPDATE #7 — Astra's three rulings applied (build96)
+
+1. Ajax availability: success=true only means the call worked; prem=1 = access limit; tid sweep
+   cannot grant rights. PREMIUM_REQUIRED classified only by confirmed prem / explicit limit
+   message (StubCheck already does this; success=false alone marks badTids, never premium).
+2. One-shot SANITIZED ajax dump added (debug builds only): structure+types, strings truncated
+   at 40 chars, keys matching url|token|cookie|auth|session|key -> presence+type/length only,
+   no Set-Cookie/headers. Marked for removal after verification.
+3. T10 refined: after playback error the next Watch does EXACTLY ONE fresh request for the
+   selected tid (freshOnlyTid flag); other translators are retried only if that fresh response
+   was explicitly rejected (success=false -> badTids). badTids NOT reset on player errors.

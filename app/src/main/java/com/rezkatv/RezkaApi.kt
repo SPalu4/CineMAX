@@ -57,6 +57,33 @@ object RezkaApi {
 
     fun isBadTid(postId: Long, tid: Int): Boolean = badTids[postId]?.contains(tid) == true
 
+    // Astra UPDATE #6.2: one-shot sanitized dump ajax-JSON (debug-сборки). Структура + типы;
+    // чувствительные ключи (url/token/cookie/auth/session/key) -> наличие + тип/длина.
+    // УДАЛИТЬ диагностический код после проверки.
+    private val ajaxDumped = java.util.concurrent.atomic.AtomicBoolean(false)
+    private fun typeLen(v: Any?): String = when (v) {
+        null -> "null"
+        is String -> "str:len=${v.length}"
+        is org.json.JSONArray -> "arr:len=${v.length()}"
+        is JSONObject -> "obj:keys=" + v.keys().asSequence().toList()
+        else -> v.javaClass.simpleName
+    }
+    private fun sanitizeJson(v: Any?, depth: Int): String {
+        if (depth > 4) return "…"
+        return when (v) {
+            null -> "null"
+            is Boolean, is Number -> v.toString()
+            is String -> if (v.length > 40) "\"" + v.take(40) + "…len=" + v.length + "\"" else "\"" + v + "\""
+            is JSONObject -> v.keys().asSequence().joinToString(",", "{", "}") { k ->
+                val sv = v.opt(k)
+                val sensitive = Regex("(?i)(url|token|cookie|auth|session|key)").containsMatchIn(k)
+                "\"" + k + "\":" + (if (sensitive) typeLen(sv) else sanitizeJson(sv, depth + 1))
+            }
+            is org.json.JSONArray -> "[" + (0 until v.length()).joinToString(",") { sanitizeJson(v.opt(it), depth + 1) } + "]"
+            else -> v.toString()
+        }
+    }
+
     /** T10 (Astra): после ошибки воспроизведения сбрасываем кэш/подписи хостов фильма —
      *  следующий «Смотреть» получает ОДИН свежий ajax-ответ, повторных петель нет. */
     fun invalidateStreams(postId: Long) {
@@ -647,6 +674,10 @@ object RezkaApi {
                 val resp = readBody(c)
                 collectCookies(c)
                 val obj = JSONObject(resp)
+                // Astra UPDATE #6.2: один очищенный дамп структуры в debug-сборке (без значений url/токенов).
+                if (BuildConfig.DEBUG && ajaxDumped.compareAndSet(false, true)) {
+                    android.util.Log.i("RezkaTV", "AJAX SANITIZED DUMP (one-shot): " + sanitizeJson(obj, 0))
+                }
                 val aMsg = obj.optString("message")
                 val prem = obj.optInt("premium_content") == 1
                 lastAjaxPremium = prem

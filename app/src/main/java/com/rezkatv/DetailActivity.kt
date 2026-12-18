@@ -23,6 +23,9 @@ class DetailActivity : Activity() {
     private var currentTranslatorId: Int = 0
     private var currentEpisode: Episode? = null
     private var streams: List<StreamQuality> = emptyList()
+    // Astra UPDATE #6.3: после ошибки плеера следующий «Смотреть» = РОВНО ОДИН свежий запрос
+    // для выбранного tid; остальные переводы — только если свежий ответ явно отвергнут.
+    private var freshOnlyTid = false
 
     // --- Filmix (независимый источник, без стены) ---
     private var useFilmix = false
@@ -308,6 +311,7 @@ class DetailActivity : Activity() {
             if (m != null && !useFilmix && !useMirrors) {
                 android.util.Log.i("RezkaTV", "playback error -> streams invalidated for id=${m.id}, fresh ajax на следующий «Смотреть»")
                 RezkaApi.invalidateStreams(m.id)
+                freshOnlyTid = true
                 streams = emptyList()
                 statusView.text = "Ошибка воспроизведения: потоки сброшены. Нажмите «Смотреть» — будет один свежий запрос."
             }
@@ -752,7 +756,7 @@ class DetailActivity : Activity() {
                     for (t in RezkaApi.cachedTids(movie.id)) if (t !in cand && !RezkaApi.isBadTid(movie.id, t)) cand.add(t)
                     var list: List<StreamQuality> = emptyList()
                     var filtered = StubCheck.FilterResult(emptyList(), 0, 0, StubCheck.StreamStatus.EMPTY_STREAM, false, "")
-                    for (t in cand.take(4)) {
+                    for (t in cand.take(if (freshOnlyTid) 1 else 4)) {
                         try {
                             val l = RezkaApi.fetchStreams(movie, t, ep?.season ?: 0, ep?.number ?: 0)
                             if (l.isEmpty()) continue
@@ -769,6 +773,27 @@ class DetailActivity : Activity() {
                             android.util.Log.w("RezkaTV", "play: tid=$t fetch failed: ${e.javaClass.simpleName}")
                         }
                     }
+                    // Astra UPDATE #6.3: если единственный свежий запрос для выбранного tid явно
+                    // отвергнут сервером (badTids) — один доп. проход по остальным переводам;
+                    // при любой другой ошибке — без повторов.
+                    if (freshOnlyTid && cand.isNotEmpty() && cand[0] == currentTranslatorId && list.isEmpty()
+                        && RezkaApi.isBadTid(movie.id, cand[0])) {
+                        android.util.Log.i("RezkaTV", "play: fresh request tid=${cand[0]} explicitly rejected -> one more pass")
+                        for (t in movie.translators.map { it.id } + RezkaApi.cachedTids(movie.id)) {
+                            if (t == cand[0] || RezkaApi.isBadTid(movie.id, t)) continue
+                            try {
+                                val l2 = RezkaApi.fetchStreams(movie, t, ep?.season ?: 0, ep?.number ?: 0)
+                                if (l2.isEmpty()) continue
+                                val f2 = StubCheck.filter(l2, RezkaApi.lastAjaxPremium)
+                                if (f2.kept.isNotEmpty()) { list = l2; filtered = f2; currentTranslatorId = t; break }
+                                if (f2.status != StubCheck.StreamStatus.EMPTY_STREAM && filtered.status == StubCheck.StreamStatus.EMPTY_STREAM) filtered = f2
+                            } catch (e: Exception) {
+                                android.util.Log.w("RezkaTV", "play2: tid=$t fetch failed: ${e.javaClass.simpleName}")
+                            }
+                        }
+                    }
+                    freshOnlyTid = false
+                    streams = filtered.kept
                     runOnUiThread {
                         playButton.isEnabled = true
                         when {
