@@ -21,7 +21,12 @@ object RezkaApi {
         "https://rezka.fi",
         "https://hdrezka.me",
         "https://rezka.ag",
-        "https://hdrezka.vip"
+        "https://hdrezka.vip",
+        // build118: домены hdrezka-семейства (план build118) — больше шансов найти
+        // зеркало с живыми жанрами в сетях, где rezka.fi blind и часть зеркал режет TLS
+        "https://hdrezka.life",
+        "https://rezka.lv",
+        "https://hdrezka.so"
     )
 
     // Пробная карточка: живое зеркало обязано отдавать initCDN, а не премиум-стенку.
@@ -104,6 +109,55 @@ object RezkaApi {
 
     private fun saveMirror(base: String) {
         try { appPrefs()?.edit()?.putString("mirror", base)?.apply() } catch (_: Throwable) {}
+    }
+
+    /** build118: host из base-URL — ключ для genre-blind вердикта в prefs. */
+    private fun hostOf(base: String): String =
+        try { java.net.URL(base).host } catch (_: Throwable) { base }
+
+    /** build118: зеркала, признанные «жанрово-слепыми» (персистятся между запусками,
+     *  чтобы rezka.fi не гонял жанровую проверку каждый старт — план build118 п.2). */
+    private fun genreBlindHosts(): Set<String> = try {
+        appPrefs()?.getStringSet("genre_blind_hosts", null)?.toSet() ?: emptySet()
+    } catch (_: Throwable) { emptySet() }
+
+    private fun markGenreBlind(host: String) {
+        try {
+            val s = HashSet(genreBlindHosts()); s.add(host)
+            appPrefs()?.edit()?.putStringSet("genre_blind_hosts", s)?.apply()
+        } catch (_: Throwable) {}
+    }
+
+    /** build118: жанровая проверка В ФОНЕ — не блокирует стартовый каталог (план п.3).
+     *  Принятое зеркало уже живое и уже активно; здесь лишь уточняем жанры. Если blind —
+     *  персистим вердикт и сканируем остальные кандидаты в поисках зеркала с живыми
+     *  жанрами (self-heal для сетей, где есть не только rezka.fi). В конце восстанавливаем
+     *  сессию на принятом зеркале, чтобы фоновый проб не оставил чужие куки. */
+    private fun launchGenreCheck(candidates: List<String>, accepted: String) {
+        Thread({
+            try {
+                Thread.sleep(1500) // даём стартовому каталогу отгрузиться до куки-проб
+                if (checkGenreSupport(accepted)) {
+                    android.util.Log.i("RezkaTV", "bg genre-check $accepted: категории живые")
+                    return@Thread
+                }
+                markGenreBlind(hostOf(accepted))
+                android.util.Log.w("RezkaTV", "bg: $accepted genre-blind -> вердикт персист")
+                for (base in candidates) {
+                    if (base == accepted) continue
+                    try {
+                        if (trySession(base) && checkGenreSupport(base)) {
+                            activeBase = base; saveMirror(base)
+                            android.util.Log.i("RezkaTV", "bg: зеркало с жанрами $base — переключаюсь")
+                            return@Thread
+                        }
+                    } catch (_: Throwable) {}
+                }
+                // ничего лучше нет — возвращаем сессию на принятое зеркало (чилим куки от проб)
+                trySession(accepted); activeBase = accepted
+                android.util.Log.w("RezkaTV", "bg: зеркул с жанрами нет — сессия на $accepted")
+            } catch (_: Throwable) {}
+        }, "genre-check").start()
     }
 
     // === T3: кэш tid (translator_id) по id фильма.
@@ -347,17 +401,25 @@ object RezkaApi {
         candidates.add(activeBase)
         for (m in SITE_MIRRORS) if (!candidates.contains(m)) candidates.add(m)
         var lastErr: Throwable? = null
-        var walledFallback: String? = null
         for (base in candidates) {
             try {
                 if (trySession(base)) {
-                    // wall-каталог тоже годен: постеры/русские названия парсятся,
-                    // а плеер сам переключается на Filmix — принимаем сразу (быстрый старт)
+                    // build118 (план п.3): принимаем ПЕРВОЕ живое зеркало сразу — раньше
+                    // checkGenreSupport + SSL-таймауты мёртвых зеркал блокировали стартовый
+                    // каталог («category '' failed both sources»). Жанры — теперь в фоне.
                     activeBase = base
                     sessionReady = true
                     saveMirror(base)
+                    val host = hostOf(base)
                     if (wallMode) android.util.Log.w("RezkaTV", "session OK on $base (wall — каталог живой)")
-                    else android.util.Log.i("RezkaTV", "session OK on $base (полный каталог)")
+                    else android.util.Log.i("RezkaTV", "session OK on $base (быстрый старт)")
+                    if (host in genreBlindHosts()) {
+                        // вердикт уже в prefs — не гоняем проверку заново (план п.2)
+                        android.util.Log.w("RezkaTV", "mirror $base: genre-blind (из prefs) — старт без перепроверки")
+                    } else {
+                        android.util.Log.i("RezkaTV", "mirror $base: жанры проверяю в фоне")
+                        launchGenreCheck(candidates, base)
+                    }
                     return
                 }
                 lastErr = java.io.IOException("session rejected on $base")
@@ -383,28 +445,24 @@ object RezkaApi {
                 if (ok) {
                     activeBase = base
                     sessionReady = true
+                    saveMirror(base)
                     android.util.Log.i("RezkaTV", "session OK on $base (fallback ssl)")
+                    if (hostOf(base) !in genreBlindHosts()) launchGenreCheck(candidates, base)
                     return
                 }
                 lastErr = e
                 android.util.Log.w("RezkaTV", "mirror $base failed: ${e.javaClass.simpleName}: ${e.message?.take(80)}")
             }
         }
-        if (walledFallback != null) {
-            // куки после перебора принадлежат последнему (чужому) зеркалу —
-            // пересоздаём чистую сессию на запасном, иначе каталог вернёт 0 карточек
-            if (trySession(walledFallback) && wallMode) {
-                activeBase = walledFallback
-                sessionReady = true
-                wallMode = true
-                saveMirror(walledFallback)
-                android.util.Log.w("RezkaTV", "session OK on $walledFallback (wall fallback)")
-                return
-            }
-        }
+        // build118: живых зеркал не нашлось. Раньше здесь был жанрово-слепой/wall
+        // fallback — теперь первое живое принимается сразу в цикле (возврат внутри),
+        // так что до сюда доходит только полный провал перебора.
         sessionReady = false
         throw RuntimeException("all mirrors failed", lastErr)
     }
+
+    /** HTML главной страницы последнего успешного trySession — для сверки жанров (UI#4). */
+    private var sessionHomeHtml = ""
 
     private fun trySession(base: String): Boolean {
         cookies.clear()
@@ -418,6 +476,7 @@ object RezkaApi {
             html = readBody(c)
             collectCookies(c)
         }
+        sessionHomeHtml = html
         // логин (тихо, если не выйдет)
         try {
             val lc = conn(base + "/ajax/login/")
@@ -525,8 +584,49 @@ object RezkaApi {
         }
     }
 
+    /** Сигнатура карточек главной страницы — для детекции «жанр == главная» (UI#4). */
+    @Volatile private var homeSignature: Set<String>? = null
+
+    /** UI#4: есть ли у зеркала живые жанровые страницы? Карточки /comedy/ должны
+     *  отличаться от карточек главной; пустой или совпадающий набор = зеркало
+     *  «жанрово-слепое» (лендинг/стена типа rezka.fi редиректит жанры на главную). */
+    private fun checkGenreSupport(base: String): Boolean {
+        return try {
+            // UI#4 fix: сравниваем ДВЕ РАЗНЫЕ жанровые страницы между собой —
+            // лендинги типа rezka.fi отдают одну и ту же страницу на все пути,
+            // а главная на момент сессии может отдавать стену (0 карточек) и
+            // сравнивать с ней не с чем. genre-vs-genre не зависит от главной.
+            val comedy = parseItems(get(base + "/comedy/"))
+            val action = parseItems(get(base + "/action/"))
+            val cU = comedy.map { it.url }.toSet()
+            val aU = action.map { it.url }.toSet()
+            // доп. сигнал: если жанр совпал с главной (когда она парсится) — тоже blind
+            val hU = homeSignature
+            val homeSame = hU != null && hU.isNotEmpty() && (cU == hU || aU == hU)
+            val blind = (cU.isEmpty() && aU.isEmpty()) || (cU.isNotEmpty() && cU == aU) || homeSame
+            android.util.Log.i("RezkaTV", "genre check $base: comedy=${cU.size}, action=${aU.size}, blind=$blind")
+            !blind
+        } catch (e: Throwable) {
+            // проверку не удалось — зеркало не отвергаем (старое поведение)
+            android.util.Log.w("RezkaTV", "genre check $base failed: ${e.javaClass.simpleName} — зеркало не отвергаю")
+            true
+        }
+    }
+
     fun fetchCategory(path: String): List<RezkaItem> {
         val items = parseItems(get(activeBase + path))
+        // UI#4: кэш сигнатуры главной + громкий лог, если категория «отдала» главную
+        if (path.isEmpty()) {
+            homeSignature = items.map { it.url }.toSet().ifEmpty { null }
+        } else if (items.isNotEmpty()) {
+            val home = homeSignature
+            if (home != null) {
+                val iu = items.map { it.url }.toSet()
+                if (iu.intersect(home).size >= minOf(home.size, iu.size) * 0.9) {
+                    android.util.Log.w("RezkaTV", "category '$path' == HOME on $activeBase — у зеркала нет живых категорий")
+                }
+            }
+        }
         android.util.Log.i("RezkaTV", "category $path: ${items.size}, first: ${items.take(2).joinToString { it.url }}")
         return items
     }

@@ -205,9 +205,28 @@ class MainActivity : Activity() {
         return false
     }
 
+    /** build118: фокус внутри сетки фильмов (contentCol или потомок)? */
+    private fun isInContent(v: View?): Boolean {
+        var p = v
+        while (p != null) { if (p === contentCol) return true; p = p.parent as? View }
+        return false
+    }
+
+    /** build118: фокус в сайдбаре категорий (sideList или потомок)? */
+    private fun isInSidebar(v: View?): Boolean {
+        var p = v
+        while (p != null) { if (p === sideList) return true; p = p.parent as? View }
+        return false
+    }
+
     private fun onChipClick(name: String) {
         activeChip = name
         renderSidebar()
+        // UI#3: OK активирует категорию и грузит каталог, но фокус ОСТАЁТСЯ в меню —
+        // в сетку фильмов заходим отдельно кнопкой ВПРАВО. renderSidebar() пересоздаёт
+        // вью, без возврата фокуса guard'ы рендера увидели бы пустой currentFocus
+        // и утащили бы его на постер (старое поведение).
+        focusActiveSidebar()
         val cat = categories.firstOrNull { it.first == name } ?: return
         loadSingle(cat.first, cat.second)
     }
@@ -320,10 +339,14 @@ class MainActivity : Activity() {
                         // UI#1: не красть фокус, если пользователь ушёл в сайдбар —
                         // перерендер каталога (Filmix-подмена T8c) не должен выдёргивать его на сетку
                         val cur = currentFocus
-                        val sideHasFocus = cur != null && sideList.indexOfChild(cur) >= 0
-                        if (!sideHasFocus) {
+                        // build118: фокус на постер тянем ТОЛЬКО если пользователь в сетке.
+                        // При старте currentFocus==null (и когда фокус в сайдбаре) — фокус
+                        // остаётся в меню; раньше guard утаскивал на первый постер.
+                        if (isInContent(cur)) {
                             val f = firstFocusableIn(contentCol)
-                            if (f != null) f.requestFocus() else focusActiveSidebar()
+                            if (f != null) f.requestFocus()
+                        } else if (!isInSidebar(cur)) {
+                            focusActiveSidebar()
                         }
                     }
                 } else {
@@ -354,10 +377,14 @@ class MainActivity : Activity() {
                         // UI#1: не красть фокус, если пользователь ушёл в сайдбар —
                         // перерендер каталога (Filmix-подмена T8c) не должен выдёргивать его на сетку
                         val cur = currentFocus
-                        val sideHasFocus = cur != null && sideList.indexOfChild(cur) >= 0
-                        if (!sideHasFocus) {
+                        // build118: фокус на постер тянем ТОЛЬКО если пользователь в сетке.
+                        // При старте currentFocus==null (и когда фокус в сайдбаре) — фокус
+                        // остаётся в меню; раньше guard утаскивал на первый постер.
+                        if (isInContent(cur)) {
                             val f = firstFocusableIn(contentCol)
-                            if (f != null) f.requestFocus() else focusActiveSidebar()
+                            if (f != null) f.requestFocus()
+                        } else if (!isInSidebar(cur)) {
+                            focusActiveSidebar()
                         }
                     }
     }
@@ -423,9 +450,18 @@ class MainActivity : Activity() {
     // ---------- Поиск ----------
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_SEARCH && event.action == KeyEvent.ACTION_DOWN) {
-            showSearchDialog()
-            return true
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (event.keyCode == KeyEvent.KEYCODE_SEARCH) {
+                showSearchDialog()
+                return true
+            }
+            // UI#3: вход в сетку фильмов из сайдбара — явный RIGHT (фокус-поиск
+            // нативно мог бы уйти не туда); если каталог ещё не загружен — фокус в меню
+            val cur = currentFocus
+            if (event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && cur != null && sideList.indexOfChild(cur) >= 0) {
+                val f = firstFocusableIn(contentCol)
+                if (f != null && f.requestFocus()) return true
+            }
         }
         return super.dispatchKeyEvent(event)
     }
@@ -514,10 +550,14 @@ class MainActivity : Activity() {
                         // UI#1: не красть фокус, если пользователь ушёл в сайдбар —
                         // перерендер каталога (Filmix-подмена T8c) не должен выдёргивать его на сетку
                         val cur = currentFocus
-                        val sideHasFocus = cur != null && sideList.indexOfChild(cur) >= 0
-                        if (!sideHasFocus) {
+                        // build118: фокус на постер тянем ТОЛЬКО если пользователь в сетке.
+                        // При старте currentFocus==null (и когда фокус в сайдбаре) — фокус
+                        // остаётся в меню; раньше guard утаскивал на первый постер.
+                        if (isInContent(cur)) {
                             val f = firstFocusableIn(contentCol)
-                            if (f != null) f.requestFocus() else focusActiveSidebar()
+                            if (f != null) f.requestFocus()
+                        } else if (!isInSidebar(cur)) {
+                            focusActiveSidebar()
                         }
                     }
                 } else {
