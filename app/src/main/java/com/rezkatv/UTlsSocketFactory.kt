@@ -139,6 +139,64 @@ open class UTlsSocket(private var conn: ChromeConn?) : Socket() {
                         val c = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com")
                         conn = c
                         Log.e("UTls", "ECH dial $host via $target OK: TLS ${c.version()} alpn=${c.negotiatedProtocol()}")
+                        // T8: один раз на процесс — h1-запрос через свежий ECH-туннель.
+                        // Если CF отвечает h1-статусом → туннель жив, рвётся h2-слой;
+                        // если EOF/close → край обрывает conn независимо от HTTP-версии.
+                        if (h1DiagDone.compareAndSet(false, true)) {
+                            // Реализовано на Kotlin-стороне (не в Go): AAR go1.26 падает на
+                            // Android 9 с SIGSYS (syscall 422 = membarrier, seccomp), поэтому
+                            // возвращены старые бинарь; ChromeConn.read/write уже экспонированы.
+                            val d = runCatching {
+                                val hc = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com")
+                                val req = ("GET / HTTP/1.1\r\nHost: $host\r\n" +
+                                    "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36\r\n" +
+                                    "Accept: */*\r\nConnection: close\r\n\r\n").toByteArray()
+                                val wn = hc.write(req)
+                                val buf = ByteArray(4096)
+                                val rn = hc.read(buf)
+                                val n = rn.toInt().coerceAtLeast(0)
+                                val head = if (rn > 0) String(buf, 0, n, Charsets.UTF_8) else "EOF(n=$rn)"
+                                val hex = buf.take(minOf(n, 48)).joinToString("") { "%02x".format(it) }
+                                runCatching { hc.close() }
+                                "write=$wn read=$rn hex=$hex | $head"
+                            }.getOrElse { "ERR: ${it.javaClass.simpleName}: ${it.message}" }
+                            Log.e("UTls", "DIAG h1-over-ECH $host via $target: ${d.replace("\n", " | ").take(800)}")
+                            // T8-b: минимальный ручной h2-запрос (preface+SETTINGS+HEADERS,
+                            // literal-HPACK без Huffman) через тот же ECH-туннель.
+                            // Ожидаем от CF: SETTINGS + HEADERS(статус) — если придёт статус,
+                            // туннель годен для h2 и дело в слое OkHttp; если close — режет CF.
+                            val d2 = runCatching {
+                                val hc = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com")
+                                val hpack = byteArrayOf(
+                                    0x82.toByte(), 0x87.toByte(), 0x84.toByte(), // :method GET, :scheme https, :path /
+                                    0x00, 0x0A, 'f'.code.toByte(), 'i'.code.toByte(), 'l'.code.toByte(),
+                                    'm'.code.toByte(), 'i'.code.toByte(), 'x'.code.toByte(),
+                                    '.'.code.toByte(), 'b'.code.toByte(), 'i'.code.toByte(), 'z'.code.toByte()
+                                ) // :authority filmix.biz (literal, no Huffman)
+                                val frame = byteArrayOf(0, 0, hpack.size.toByte(), 5, 0, 0, 0, 1) + hpack
+                                val out = java.io.ByteArrayOutputStream()
+                                out.write("PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n".toByteArray())
+                                out.write(byteArrayOf(0, 0, 0, 4, 0, 0, 0, 0, 0)) // пустой SETTINGS
+                                out.write(frame)
+                                hc.write(out.toByteArray())
+                                val buf = ByteArray(4096)
+                                val rn = hc.read(buf)
+                                val n = rn.toInt().coerceAtLeast(0)
+                                val hex = buf.take(minOf(n, 96)).joinToString("") { "%02x".format(it) }
+                                val ascii = String(buf, 0, n, Charsets.UTF_8).filter { it.isLetterOrDigit() || it == '/' || it == ':' }.take(120)
+                                runCatching { hc.close() }
+                                "read=$rn hex=$hex ascii=$ascii"
+                            }.getOrElse { "ERR: ${it.javaClass.simpleName}: ${it.message}" }
+                            Log.e("UTls", "DIAG h2-manual-over-ECH $host via $target: ${d2.take(900)}")
+                            // T8-c: ALPN=только http/1.1 — ответит ли CF честным h1-статусом
+                            // через тот же ECH-туннель (главный вопрос Астры про h1-vs-h2).
+                            // reflection: работает и со старым AAR (метод появится в новом)
+                            val d3 = runCatching {
+                                Cinemautls::class.java.getMethod("fetchH1Proto", String::class.java, String::class.java, String::class.java, String::class.java, String::class.java, String::class.java)
+                                    .invoke(null, "$target:443", b64, "cloudflare.com", host, "/", "http/1.1") as String
+                            }.getOrElse { "ERR: ${it.javaClass.simpleName}: ${(it.cause ?: it).message}" }
+                            Log.e("UTls", "DIAG h1proto-over-ECH $host via $target: ${d3.replace("\n", " | ").take(900)}")
+                        }
                         return
                     } catch (e: Exception) {
                         Log.w("UTls", "ECH dial via $target failed: ${e.message}")
@@ -227,6 +285,9 @@ open class UTlsSocket(private var conn: ChromeConn?) : Socket() {
     override fun shutdownOutput() {}
 
     companion object {
+        // T8 (Астра 18.12): одноразовый DIAG — сырой HTTP/1.1 через тот же ECH-туннель
+        private val h1DiagDone = java.util.concurrent.atomic.AtomicBoolean(false)
+
         fun dialGo(host: String, port: Int): ChromeConn {
             if (host.isBlank()) throw SocketException("uTLS: пустой host")
             val conn = Cinemautls.dialChrome("$host:$port", host)

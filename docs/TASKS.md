@@ -5,7 +5,9 @@
 > Брифы для чатов: `chats/T*.md` (переподписать под новый план при использовании).
 
 ## Сейчас (in progress)
-- T6 (стик подключён 192.168.50.217, тесты идут): стена/T3/T4 ПОДТВЕРЖДЕНЫ на стике 18.12 (лог `stick_tests_1218/log5_detail_rocky.txt`). Остаётся: пробить filmix-CF-TLS со стика (SSLHandshakeException «Connection closed by peer») — единственный блокёр реального воспроизведения. Артефакты: `stick_tests_1218/`.
+- **Самотест UPDATE #7 завершён 18.12 ~14:20 (build98 на стике)**: каталог Rezka-фолбэк живой (18 карточек), tid-кэш 91318=[672,111,238] восстановлен, AJAX SANITIZED DUMP пойман (отправить Астре: rights только в premium_content, url=len 7417, все качества на один хост), StubCheck PREMIUM_REQUIRED на всех 3 tid, заглушки не кэшируются, «Смотреть» = свежий ajax, хост-сигнатуры [same]. Исправлено: premium-статус не маскируется Filmix-фолбэком, чипсы не пропадают, постер из extra каталога, честный вердикт при tids=[]. Детали в PROJECT_STATE.md.
+- **T8 (главный блокёр)**: Filmix мёртв от стика — ECH dial OK (TLS 1.3 h2), но чтение ответа → EOF / closed connection (10/10). Каталог живёт на Rezka; playback через Filmix невозможен.
+- T6 (стик подключён 192.168.50.217): стена/T3/T4 ПОДТВЕРЖДЕНЫ на стике 18.12 (лог `stick_tests_1218/log5_detail_rocky.txt`). Артефакты: `stick_tests_1218/`.
 
 ## Очередь
 - [x] **T2. Аудит базиса vs RezkaTV (18.12)** — ВЫПОЛНЕН. Вердикт: база Астры уже СОДЕРЖИТ всё критичное из RezkaTV (SecureCredentials+настройки UI, Chrome JA3-спеки в FilmixApi, Glide-фиксы постеров, сетка 4×N, скругления) + StubCheck (T4). Из RezkaTV не портировалось: tid-кэш, ajax-проба, isSeries по URL → портированы в T3 (коммит da6e0628). PlayerActivity/MirrorsApi идентичны; RezkaApi идентичен кроме учёток.

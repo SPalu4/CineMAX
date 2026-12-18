@@ -1,4 +1,5 @@
 package com.rezkatv
+import cinemautls.Cinemautls
 
 import org.json.JSONObject
 import okhttp3.OkHttpClient
@@ -64,6 +65,11 @@ object FilmixApi {
             .connectionSpecs(chromeSpecs)
             .socketFactory(uTlsFactory)
             .sslSocketFactory(UTlsSslSocketFactory(uTlsFactory), uTlsFactory)
+            // T8: OkHttp по умолчанию зовёт OkHostnameVerifier.verify(host, peerCertificates),
+            // а NoopSSLSession отдаёт null-массив сертификатов → NPE «Attempt to read from
+            // null array» сразу после успешного ECH dial. Go-обёртка и так InsecureSkipVerify —
+            // верификацию делает край CF (CF-фильтр смотрит только на ClientHello).
+            .hostnameVerifier { _, _ -> true }
             .build()
     }
 
@@ -272,9 +278,46 @@ object FilmixApi {
 
     private var catCookies = false
 
+    // T8c: после первой полной неудачи каталога не тратим минуту на повторные
+    // попытки (DoH+ECH+sleep × N) — домашняя страница сразу идёт через Rezka.
+    @Volatile var filmixDead = false
+        private set
+
     private fun fetchPage(path: String): String {
+        if (filmixDead) return ""
         val url = if (path.startsWith("http")) path else "$BASE/$path"
         var lastErr = ""
+
+        // T8-d: h2-клиент на Go-стороне через ECH-туннель. Вердикт ПК-пробы 18.12:
+        // CF-edge ВСЕГДА согласует h2 (даже при ALPN-only http/1.1), а OkHttp на
+        // кастомном сокете не видит ALPN и шлёт h1-текст → CF закрывает соединение.
+        // Reflection: со старым AAR метод отсутствует — молча пропускаем.
+        runCatching {
+            val reqPath = if (path.startsWith("http")) (java.net.URI(path).path ?: "/") else if (path.isBlank()) "/" else path
+            // Q1 (Астра): outer SNI = public_name из САМОГО ECH-конфига (согласованность
+            // параметров成功的 dialChromeECH), а не захардкоженный cloudflare-ech.com.
+            val echFull = Cinemautls.fetchECH("filmix.biz") ?: ""
+            val ech = echFull.substringBefore(",")
+            val outerFromCfg = echFull.substringAfter(",", "").trim()
+            val outer = outerFromCfg.ifBlank { "cloudflare.com" }
+            android.util.Log.e("FilmixApi", "GoH2 stage1 ech: b64len=${ech.length} outerFromCfg=$outerFromCfg")
+            val ip = Cinemautls.resolveHost("filmix.biz")?.substringBefore(",")?.trim() ?: ""
+            android.util.Log.e("FilmixApi", "GoH2 stage2 ip: $ip")
+            if (!ech.isNullOrBlank() && ip.isNotBlank()) {
+                val m = Cinemautls::class.java.getMethod("fetchH2Page",
+                    String::class.java, String::class.java, String::class.java,
+                    String::class.java, String::class.java, String::class.java)
+                val out = m.invoke(null, "$ip:443", ech, outer, "filmix.biz", reqPath,
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36") as String
+                val st = out.lineSequence().firstOrNull()?.take(24) ?: "?"
+                val cfRay = out.lineSequence().firstOrNull { it.startsWith("cf-ray:") } ?: ""
+                android.util.Log.e("FilmixApi", "GoH2 stage3 $reqPath -> $st len=${out.length} $cfRay")
+                if (out.contains("shortstory")) return out
+                lastErr = "goH2:$st"
+            }
+        }.getOrElse {
+            android.util.Log.w("FilmixApi", "GoH2 unavailable: ${(it.cause ?: it).javaClass.simpleName}")
+        }
 
         // --- 1. Попытка через прокси (если включен) ---
         if (USE_PROXY) {
@@ -320,30 +363,35 @@ object FilmixApi {
                     }
             } catch (e: Throwable) {
                 lastErr = e.javaClass.simpleName + ": " + e.message?.take(60)
-                android.util.Log.w("FilmixApi", "category direct /$path try$attempt: $lastErr")
+                // T8: полный стек NPE после ECH dial — диагностика моста чтения uTLS
+                android.util.Log.w("FilmixApi", "category direct /$path try$attempt: $lastErr", e)
             }
             Thread.sleep(600)
         }
 
-        // --- 3. Фолбэк: filmix.my ---
-        val myUrl = if (path.startsWith("http")) path.replace("filmix.gg", "filmix.my") else "https://filmix.my/$path"
-        for (attempt in 1..2) {
-            try {
-                http.newCall(reqBuilder(myUrl, extra = mapOf("X-Requested-With" to "XMLHttpRequest")).get().build())
-                    .execute().use { resp ->
-                        collectCookies(resp)
-                        val body = resp.body?.string() ?: ""
-                        if (body.contains("shortstory")) return body
-                        lastErr = "code=${resp.code} len=${body.length}"
-                    }
-            } catch (e: Throwable) {
-                lastErr = e.javaClass.simpleName + ": " + e.message?.take(60)
-                android.util.Log.w("FilmixApi", "category filmix.my /$path try$attempt: $lastErr")
+        // --- 3. Фолбэки: filmix.biz (SNI=его же ECH-конфиг — гипотеза T8 про
+        // authority-несоответствие) и filmix.my ---
+        for (mirror in listOf("filmix.biz", "filmix.my")) {
+            val myUrl = if (path.startsWith("http")) path.replace("filmix.gg", mirror) else "https://$mirror/$path"
+            for (attempt in 1..2) {
+                try {
+                    http.newCall(reqBuilder(myUrl, extra = mapOf("X-Requested-With" to "XMLHttpRequest")).get().build())
+                        .execute().use { resp ->
+                            collectCookies(resp)
+                            val body = resp.body?.string() ?: ""
+                            if (body.contains("shortstory")) return body
+                            lastErr = "[$mirror] code=${resp.code} len=${body.length}"
+                        }
+                } catch (e: Throwable) {
+                    lastErr = "[$mirror] " + e.javaClass.simpleName + ": " + e.message?.take(60)
+                    android.util.Log.w("FilmixApi", "category $mirror /$path try$attempt: $lastErr")
+                }
+                Thread.sleep(600)
             }
-            Thread.sleep(600)
         }
 
         android.util.Log.w("FilmixApi", "category /$path failed all attempts: $lastErr")
+        filmixDead = true
         return ""
     }
 

@@ -58,6 +58,9 @@ class DetailActivity : Activity() {
     private lateinit var eyebrowView: TextView
     private lateinit var posterView: ImageView
 
+    // Постер из intent-extra карточки каталога (wall-страница rezka og:image не отдаёт)
+    private var extraPoster: String = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val url = intent.getStringExtra("url") ?: run { finish(); return }
@@ -204,6 +207,7 @@ class DetailActivity : Activity() {
         val direct = intent.getBooleanExtra("f_direct", false)
         val fTitle = intent.getStringExtra("f_title").orEmpty()
         val fPoster = intent.getStringExtra("f_poster").orEmpty()
+        extraPoster = fPoster
 
         Thread {
             if (isFinishing || isDestroyed) return@Thread
@@ -275,12 +279,25 @@ class DetailActivity : Activity() {
                                 progress.visibility = View.GONE
                             }
                         } else {
-                            val verdict = if (RezkaApi.lastAjaxPremium)
-                                "премиум-заглушка (premium_content=1)" else "заглушка/стена"
-                            android.util.Log.i("RezkaTV", "ajax probe: стримов нет (всего сырых: $rawTotal, $verdict) -> Filmix fallback")
+                            // Saмотест 18.12 + Astra UPDATE #7: подтверждённая премиум-заглушка
+                            // остаётся на Rezka — статус показываем, Filmix его не маскирует,
+                            // чипсы озвучек не сбрасываем. «Смотреть» повторит свежий ajax
+                            // для выбранного tid (заглушки в кэш не кладутся).
+                            val noTids = tids.isEmpty()
+                            val verdict = when {
+                                RezkaApi.lastAjaxPremium -> "премиум-заглушка (premium_content=1)"
+                                noTids && rawTotal == 0 -> "tid'ы неизвестны (wall-страница, ajax не вызывался)"
+                                else -> "заглушка/стена"
+                            }
+                            val stay = RezkaApi.lastAjaxPremium
+                            android.util.Log.i("RezkaTV", "ajax probe: стримов нет (всего сырых: $rawTotal, $verdict)" + if (stay) " -> остаёмся на Rezka" else " -> Filmix fallback")
                             runOnUiThread {
-                                statusView.text = "⚠️ Rezka: $verdict — Filmix fallback"
-                                onSourceToggle()
+                                if (stay) {
+                                    statusView.text = "⚠️ Премиум-контент: Rezka отдаёт заглушку (premium_content=1). «Смотреть» повторит свежий запрос; Filmix — вручную кнопкой «Источник»."
+                                } else {
+                                    statusView.text = "⚠️ Rezka: $verdict — Filmix fallback"
+                                    onSourceToggle()
+                                }
                             }
                         }
                     }.start()
@@ -351,10 +368,11 @@ class DetailActivity : Activity() {
         descView.text = movie.description
         eyebrowView.text = (if (movie.isSeries) "СЕРИАЛ" else "ФИЛЬМ") +
             (if (useMirrors) "  •  MIRRORS" else if (useFilmix) "  •  FILMIX" else "  •  REZKA")
-        if (movie.poster.isNotBlank() && posterView.drawable == null) {
+        val posterUrl = movie.poster.ifBlank { extraPoster }
+        if (posterUrl.isNotBlank() && posterView.drawable == null) {
             try {
                 com.bumptech.glide.Glide.with(this)
-                    .load(movie.poster)
+                    .load(posterUrl)
                     .transform(com.bumptech.glide.load.resource.bitmap.RoundedCorners(Ui.dp(16)))
                     .into(posterView)
             } catch (_: Exception) {}
