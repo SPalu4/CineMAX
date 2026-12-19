@@ -134,6 +134,14 @@ object FilmixApi {
         "user_dev_os" to "11",
         "user_dev_apk" to "2.0.9"
     )
+    // T18 (19.12, корень №1): для браузерных UA мобильное API отдаёт «веб-вариант» с пустым
+    // player_links (movie:[], playlist:[], relates:false). Свип на одном IP (185.80.234.68):
+    // Chrome UA -> 4596b/movie=0; не-браузерный (FilmixApp/okhttp/curl/empty) -> 8186b/ссылки.
+    // Десктопный Chrome UA в старом mobileGet() и давал «0 translations» со стика.
+    private const val MOBILE_UA = "FilmixApp/2.0.9"
+    // T18 (гостевой кап): без токена = PlanGuest (go-filmix models/quality.go) — максимум 480p;
+    // 720p+ у гостя = «короткие превью» (FILMIX_API.md §1) — риск минутки-заглушки (антипаттерн T3/T4).
+    private const val GUEST_QUALITY_CAP = 480
     // OkHttp без uTLS-фабрики: API работает по http, TLS-отпечаток не проверяется.
     private val httpPlain: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -673,10 +681,19 @@ object FilmixApi {
             if (q.isNotEmpty()) q.append('&')
             q.append(k).append('=').append(URLEncoder.encode(v, "UTF-8"))
         }
-        val req = Request.Builder().url("$MOBILE_API/$path?$q").header("User-Agent", UA).build()
-        httpPlain.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw java.io.IOException("mobile $path: HTTP ${resp.code}")
-            return resp.body?.string() ?: ""
+        // T18: не-браузерный UA (см. MOBILE_UA) — иначе API вернёт пустой «веб-вариант».
+        val req = Request.Builder().url("$MOBILE_API/$path?$q").header("User-Agent", MOBILE_UA).build()
+        // T18: один повтор на 5xx — API нестабилен на отдельных запросах
+        // (напр. search «Игра перстней» -> стабильный 500, соседние — 200); без повтора
+        // playback валялся бы выборочно.
+        var resp = httpPlain.newCall(req).execute()
+        if (resp.code >= 500) {
+            resp.close()
+            resp = httpPlain.newCall(req).execute()
+        }
+        resp.use { r ->
+            if (!r.isSuccessful) throw java.io.IOException("mobile $path: HTTP ${r.code}")
+            return r.body?.string() ?: ""
         }
     }
 
@@ -707,21 +724,70 @@ object FilmixApi {
         }
     }
 
-    /** Фильм: mobile player_links.movie (19.12 — ссылки мертвы, но пробуем насякий). */
+    // ---------- T18: плейсхолдеры качеств в ссылках мобильного API ----------
+    // Фильм: кортеж _[2160,,1080,720,480,].mp4 (go-filmix models/quality.go,
+    // qualitiesRe = _\[([0-9,]+)\]\.mp4); сериал: _%s.mp4. Сырой кортеж/%s даёт на CDN
+    // 404/400 — проверено живьём 19.12: raw -> 404 nginx; _480.mp4 -> 206 video/mp4 (ftyp isom).
+
+    private val MOBILE_QUALITIES_RE = Regex("""_\[([0-9,]+)\]\.mp4""")
+
+    /** go-filmix models.ParseQualities: список качеств из кортежа в ссылке (пустые позиции — пропуск). */
+    fun parseQualities(link: String): List<Int> {
+        val m = MOBILE_QUALITIES_RE.find(link) ?: return emptyList()
+        return m.groupValues[1].split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it > 0 }
+    }
+
+    /** go-filmix models.ApplyQuality: кортеж (или %s) -> _<q>.mp4; ни того, ни другого — ссылка без изменений. */
+    fun applyQuality(link: String, q: Int): String =
+        if (MOBILE_QUALITIES_RE.containsMatchIn(link)) MOBILE_QUALITIES_RE.replace(link) { "_$q.mp4" }
+        else link.replace("_%s.mp4", "_$q.mp4")
+
+    /** Семантика go-filmix models.PickBest: всё, что влезает в кап (по убыванию); пусто — ничего не годится. */
+    fun qualitiesWithinCap(link: String, cap: Int): List<Int> =
+        parseQualities(link).filter { it <= cap }.sortedDescending()
+
+    /** T18: качества эпизода из playlist сериала с guest-капом; пусто => эпизод не годен (не провоцируем превью). */
+    fun parseEpisodeQualities(quals: org.json.JSONArray?, link: String): List<StreamQuality> {
+        val out = mutableListOf<StreamQuality>()
+        if (quals != null) {
+            for (qi in 0 until quals.length()) {
+                val q = quals.optInt(qi)
+                if (q in 1..GUEST_QUALITY_CAP) out.add(StreamQuality("${q}p", applyQuality(link, q)))
+            }
+        } else if ("%s" !in link) {
+            out.add(StreamQuality("auto", link))
+        }
+        return out
+    }
+
+    /** Фильм: mobile player_links.movie. T18: кортеж -> _<q>.mp4, гостевой кап 480p. */
     private fun fetchMovieMobile(postId: Int): List<MovieTranslation> {
         val post = mobilePost(postId) ?: return emptyList()
         val arr = post.optJSONObject("player_links")?.optJSONArray("movie") ?: return emptyList()
+        val out = parseMovieTranslations(arr)
+        android.util.Log.i("FilmixApi", "movie $postId (mobile): ${out.size} translations")
+        return out
+    }
+
+    /** T18: парсинг player_links.movie — тестируемый шов (фикстуры без сети). */
+    fun parseMovieTranslations(arr: org.json.JSONArray): List<MovieTranslation> {
         val out = mutableListOf<MovieTranslation>()
         for (i in 0 until arr.length()) {
             val tr = arr.getJSONObject(i)
             val link = tr.optString("link")
             if (link.isBlank()) continue
             val name = tr.optString("translation").ifBlank { "Перевод ${i + 1}" }
-            // Одна ссылка на все качества: в имени файла кортеж "[2160,,1080,720,480,]",
-            // CDN сам режет по уровню доступа. Помечаем как 1080p (информативно).
-            out.add(MovieTranslation(name, listOf(StreamQuality("1080p", link))))
+            val capped = qualitiesWithinCap(link, GUEST_QUALITY_CAP)
+            val qlist = when {
+                capped.isNotEmpty() -> capped.map { StreamQuality("${it}p", applyQuality(link, it)) }
+                // Ни кортежа, ни %s — ссылка уже финальная (go-filmix: "returned unchanged").
+                !MOBILE_QUALITIES_RE.containsMatchIn(link) && "%s" !in link -> listOf(StreamQuality("auto", link))
+                // Кортеж есть, но под guest-кап ничего не годится (напр. _[2160,,,,,]) -> перевод
+                // пропускаем: 720p+ у гостя = превью/минутка-заглушка (T3/T4), плеер не провоцируем.
+                else -> emptyList()
+            }
+            if (qlist.isNotEmpty()) out.add(MovieTranslation(name, qlist))
         }
-        android.util.Log.i("FilmixApi", "movie $postId (mobile): ${out.size} translations")
         return out
     }
 
@@ -751,14 +817,10 @@ object FilmixApi {
                 val link = ep.optString("link")
                 if (link.isBlank()) continue
                 val epNum = ek.toIntOrNull() ?: (out.size + 1)
-                val quals = ep.optJSONArray("qualities")
-                val qlist = mutableListOf<StreamQuality>()
-                if (quals != null) {
-                    for (qi in 0 until quals.length()) {
-                        val q = quals.optInt(qi)
-                        if (q > 0) qlist.add(StreamQuality("${q}p", link.replace("%s", q.toString())))
-                    }
-                } else qlist.add(StreamQuality("auto", link))
+                // T18: guest-кап — 720p+ из playlist = «короткие превью»; пусто после фильтра
+                // => эпизод пропускаем (лучше явный отказ T17, чем минутка-заглушка в плеере).
+                val qlist = parseEpisodeQualities(ep.optJSONArray("qualities"), link)
+                if (qlist.isEmpty()) continue
                 out.add(SeriesEpisode(seasonNum, epNum, "Серия $epNum", qlist))
             }
         }
@@ -771,10 +833,11 @@ object FilmixApi {
     /** Фильм: список переводов с качествами. */
     fun fetchMovie(postId: Int): List<MovieTranslation> {
         if (postId in mobileIds) {
-            // mobile-ссылки на фильмы мертвы (19.12) — но пробуем: вдруг починят.
+            // T18: mobile-ссылки ЖИВЫ (кортеж -> _<q>.mp4 + не-браузерный UA, проверено 206 video/mp4).
+            // Пустой результат = дорожек под guest-кап нет ИЛИ API вернул «веб-вариант» (см. MOBILE_UA).
             val mob = fetchMovieMobile(postId)
             if (mob.isNotEmpty()) return mob
-            android.util.Log.w("FilmixApi", "movie $postId (mobile): потоков нет (ссылки 404/заблокированы)")
+            android.util.Log.w("FilmixApi", "movie $postId (mobile): потоков нет (дорожек под кап ${GUEST_QUALITY_CAP}p нет или пустой вариант API)")
             return emptyList() // явный отказ -> T17-сообщение, а не тишина
         }
         val pageUrl = pageUrlFor(postId)

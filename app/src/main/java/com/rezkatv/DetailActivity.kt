@@ -602,7 +602,7 @@ class DetailActivity : Activity() {
         useFilmix = next == 1
         useMirrors = next == 2
         sourceButton.text = when (next) {
-            1 -> "Источник: Filmix (720p)"
+            1 -> "Источник: Filmix" // T18: без «(720p)» — гостевой кап теперь 480p (FilmixApi.GUEST_QUALITY_CAP)
             2 -> "Источник: Зеркала (Alloha)"
             else -> "Источник: Rezka"
         }
@@ -1531,7 +1531,8 @@ class DetailActivity : Activity() {
                 statusView.text = "Filmix: потоков нет. Переключитесь на Rezka."
                 return
             }
-            // гостю Filmix полные только до 720p (1080p — превью) -> просим плеер 720p
+            // T18: FilmixApi теперь сам режет качества под guest-кап (<=480p; 720p+ = короткие
+            // превью), поэтому 720p в списке уже не бывает — prefer остаточный, плеер берёт лучшее из payload.
             val prefer = if (list.any { it.quality == "720p" }) "720p" else ""
             val payload = list.joinToString("\n") { "${it.quality}|${it.url}" }
             // Astra UPDATE#10 §3: серия из выбранного индекса Filmix
