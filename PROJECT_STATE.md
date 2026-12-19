@@ -42,7 +42,7 @@
 
 ### Вердикт: за zona.mx каталога Zona НЕ СУЩЕСТВУЕТ
 - Splash — страница **продажи домена**: видимый текст «Domain leasing / purchase — Dominio disponible en compra / alquiler»; кнопка INFO → `broker.mx/beta/dom.php?dom=zona.mx`; broker.mx = «Especialistas en Dominios MX» (продажа/leasing anual через Escrow.com / карту / PayPal / Bitcoin / Mercado Pago).
-- regvis.php = beacon регистрации визита (аналитика брокера), не unlock. «Enviando...» = состояние кнопки «Enviar» формы продажи (не анти-бот спиннер). botJSON в extra (`is_bot/is_allowed/bot_type/confidence`) — бот-фильтр самого брокера. js/p.js и js/c.js на broker.mx — **404** (ранее отмечены как «client-side resolution» — их просто нет).
+- regvis.php = beacon регистрации визита (аналитика брокера), не unlock. «Enviando...» = состояние кнопки «Enviar» формы продажи (не анти-бот спиннер). botJSON в extra (`is_bot/is_allowed/bot_type/confidence`) — бот-фильтр самого брокера. js/p.js и js/c.js (broker.mx/beta/js/, относительный путь от /beta/eng.php) — **200, UI-скрипты** брокерской страницы: p.js — hide-header-on-scroll, c.js — валидация/отправка формы продажи (enviar, tosaccept). Скрытой «client-side resolution» логики в них нет.
 - Гипотеза UPDATE #11 «zona.mx = анти-бот шлюз Zona» — **опровергнута**. Статус «Zona доступна» на стике = 200 от parked-домена (та же ловушка reachability-проверки, что у HD alphabox: «их Zona доступен = живой домен»). 
 
 ### Прочие домены Zona (проверено сегодня, без прокси)
@@ -55,3 +55,24 @@
 - **T14.2/T14.3 заблокированы решением пользователя**: (a) пометить Zona мёртвой в SourceManager (рекомендация — как Kinobase/SeasonVar); (b) оставить «доступна» reachability-only (вводит в заблуждение); (c) охота за новым зеркалом (низкая вероятность).
 - Прототип и формат extra задокументированы — переиспользуемы, если встретится живой домен с тем же брокерным шлюзом (маловероятно).
 - Напоминаю открытые вопросы без блокировки: T15 — постеры Kinokong с RU-IP; genre-blind Rezka.
+
+---
+
+## UPDATE #13 — 2026-12-19 (T14.2: Zona → UNAVAILABLE через expectedMarkers; build119)
+
+### Решение пользователя (реализовано)
+- Строку Zona в списке НЕ удалять: показывать её как «недоступен в текущей сети» (как Kinobase) через уже существующий механизм expectedMarkers (образец — `MirrorsApi.checkAllohaIframe`: 200 без ожидаемой разметки ≠ AVAILABLE). Хардкод dead-списка не потребовался.
+
+### Реализация (SourceManager.kt)
+- `Source` получил поле `expectedMarkers: List<String> = emptyList()`; `checkOne` после HTTP-пробы читает тело homepage (cap 128 КБ; gzip не распаковываем — Accept-Encoding не отправляем) и если маркеры непусты и не найдено ни одного → UNAVAILABLE + `Log.w`.
+- Zona: `expectedMarkers = listOf("фильм", "сериал", "жанр")` — лексика живого русскоязычного каталога. Splash-продажа zona.mx (испанский/английский) маркеров не содержит → UNAVAILABLE. Проверено локально на реальном `zona_splash.html`: маркеров 0 → UNAVAILABLE.
+- Остальные источники: маркеры пусты → поведение прежнее (чистая reachability). Kinokong/Rezka не затронуты (у Kinokong этих слов в homepage нет, но маркеры ему не заданы).
+
+### Сборка
+- versionCode 119 / versionName 1.0-build119; `gradlew.bat assembleDebug` — BUILD_OK (~44 c). APK: `app/build/outputs/apk/debug/app-debug.apk` (29.4 МБ).
+
+### Исправление разведданных (важно для протокола)
+- `broker.mx/beta/js/p.js` и `c.js` — **200, UI-скрипты** (ранее в отчётах стояло «404» — били не по тому пути: относительный `js/p.js` от `/beta/eng.php` = `/beta/js/p.js`). p.js — hide-header-on-scroll; c.js — валидация/отправка формы продажи (enviar, tosaccept, «Enviando...» = состояние её кнопки). Скрытой client-side «resolution» логики нет — вердикт UPDATE #12 не меняется.
+
+### T14.3 (следующий чат, за стиком)
+- Установить build119 на стик (домашний IP, без прокси): в селекторе Zona — красная «недоступен в текущей сети» (вместо ложного «доступен»); остальные статусы (Rezka доступна, Kinokong доступен, Filmix/SeasonVar/Kinobase недоступны) — без изменений; в logcat ожидаема строка `SourceManager: Zona: HTTP 200 без каталог-маркеров → UNAVAILABLE`.
