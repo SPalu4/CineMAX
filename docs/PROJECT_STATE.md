@@ -625,3 +625,89 @@ T17 закрыт: T17.1 ✅ T17.2 ✅ T17.3 ✅ T17.4 ✅. Тихий отказ
 T18 закрыт: критерии брифа ✅✅✅✅ (плеер играет ≥5 мин; livehash не хардкод — из ответа
 API; T17 не регрессировал; build123 + тесты + этот UPDATE + коммит).
 ⏳ Очередь: сериалы со стика (тот же кап, полевой прогон не делался) → постеры kinogo-hd.moy.su → T14 Zona regvis.
+
+
+## UPDATE #25 (19.12 ночь): T19 — протокол kinogo-hd.moy.su; related[].poster ОТКЛОНЁН; build124 (kinogo-hd вне rewrite + хост-статистика)
+
+### Результат прерванного тапа (снято при продолжении, 20:04)
+- Тап «○ Kinokong — доступен» в меню «Источники» УСПОШНО: источник переключён
+  («Kinokong ▾», «Все фильмы 24 · Kinokong»), каталог загрузился — 24 позиции.
+- НО все постеры — плейсхолдеры (build123): согласуется с UPDATE #19 (http:80 режется,
+  status -1). Логcat буфер момента тапа уже ротирован — ground truth: скриншот
+  t19_probe/t19_resume.png + дамп t19_resume.xml + t19_full_logcat.txt.
+- Вывод: каталог и переключение источника ЖИВЫ; проблема ровно одна — постер-CDN.
+
+### kinogo.is / kinogo-hd.moy.su со стика (ICMP, 20:0x)
+- ping kinogo.is (104.21.28.79, Cloudflare): 4/4, ~28.6 мс — ICMP жив.
+  HTTP/TLS неизвестны (на стике нет curl/wget/nc) → ground truth через хост-статистику build124.
+- ping kinogo-hd.moy.su (185.86.95.66): 4/4, ~7.6 мс; TCP 443 открыт (T15.1).
+- ping kinokong.site: 2/2 (контроль).
+
+### Протокол kinogo-hd.moy.su (шаг 2 брифа; артефакты t19_probe/)
+- Корень: 200, DLE-сайт «Kinogo-HD». Категории: /load/{slug}/{id} (напр. /load/dramy/16) →
+  <img src="/_ld/39/NNNN.webp" alt="Постер {Тайтл} ({год})"> — реальные webp (магия RIFF по байтам).
+- Поиск: GET /search/{запрос} → 302 + Set-Cookie: ucz_h=1 (Path=/search) → повтор
+  GET /search/{запрос}?_ck=1 с кукой → 200 «{запрос} - Поиск», результаты table.eBlock
+  с eTitle-ссылками. НО полнотекстовый поиск по описаниям: «Палач» → 13 тайтлов,
+  где слово в описании; «Терминатор» → 0. quicksearch POST /load (do=search&subaction=search&a=2&query=…)
+  — тот же «Каталог файлов»; a=1 → «Доступ запрещен». Для маппинга тайтл→постер НЕ годен.
+- Вердикт: kinogo-hd = источник постеров ТОЛЬКО для тех позиций каталога, где kinokong сам
+  ссылается на его файлы (~17% каталога); перемаппить заблокированные хосты
+  (kinokong.es/.day, kinogoo.fm) на него нельзя (path-маппинг между хостами отсутствует:
+  тот же path на kinogo-hd → 404).
+
+### related[].poster — ОТКЛОНЁН (решение диспетчера 2)
+- Карточка «Палач» (830472cb-…): свой poster — kinokong.day; все 6 related[].poster — kinogo-hd.moy.su.
+  Гипотеза UPDATE #19 подтверждена структурно, НО related[].poster = постер ДРУГОГО фильма
+  (related-позиции) → фолбэк = неверная картинка на карточке. Цепочка API-poster → related[].poster
+  НЕ реализуется. Позиции kinogo-hd попадают в сетку только через собственный poster позиции.
+
+### Критерий готовности (решение диспетчера 1 — понижен)
+- Было: «постеры большинства позиций». Стало: «все доступные хосты + хост-статистика в логах».
+- Честный риск (сохранён с разведки): по данным достижимо ~25–33% постеров
+  (kinogo-hd ~17% + kinogo.is ~8–16%, если CF жив со стика). «Большинство» без прокси
+  (запрещён, UPDATE #19) недостижимо → вердикт фиксируется данными по хостам.
+
+### Изменения build124
+- KinokongApi.kt: NO_REWRITE_HOSTS = {kinogo-hd.moy.su} — исключён из https→http rewrite
+  (443 открыт по T15.1; build123 гнал его в http:80 непроверенно). posterRewrite в остальном
+  не тронут (санитизация невидимых символов + регекс-обобщение сохранены); 5 прежних тестов
+  не регрессировали (kinogo-hd вынесен в отдельный тест-исключение).
+- PosterHostStats (в KinokongApi.kt): счётчики ok/fail по хостам (ConcurrentHashMap);
+  summary() чистая — юнит-тестируемая; логирование на вызывающей стороне.
+- Ui.kt: RequestListener сетки пишет статистику; цепочка «исходный хост → плейсхолдер»
+  сохранена (Glide fail → плейсхолдер + лог poster glide fail/ok с реальной причиной).
+- MainActivity.kt: +20 c после построения Kinokong-сетки — дамп «poster host stats: …»
+  (коалесцированный postDelayed). Постер DetailActivity в статистику не входит
+  (одиночная картинка без listener’а) — отмечено как известное ограничение.
+- Тесты: KinokongPosterRewriteTest + kinogoHd_excludedFromRewrite_staysHttps
+  (stays https даже с ZWSP; регекс по-прежнему ловит kinogo-hd2.example);
+  PosterHostStatsTest — 4 теста (empty / OK+DEAD / MIXED / hostOf).
+- versionCode 124, versionName 1.0-build124.
+
+### Полевой тест (стик, build124, установлен 20:08:10) — ЗАПОЛНЕНО диспетчером из t19_probe/t19_b124_stream.txt
+- Сетка Kinokong: 24 позиции, ВСЕ плейсхолдеры (t19_probe/t19_b124_grid.png).
+- Хост-статистика (20:09:16 и повтор 20:10:26; финальный дамп 20:11:57):
+  `kinogo-hd.moy.su: ok=0 fail=6 DEAD; kinogo.is: ok=0 fail=3 DEAD; kinogoo.fm: ok=0 fail=3 DEAD;
+   kinokong.day: ok=0 fail=15 DEAD; kinokong.es: ok=0 fail=45 DEAD`
+- Классы причин (из stream-лога):
+  - kinokong.es/.day, kinogoo.fm (http:80 после rewrite): SocketTimeoutException port 80 —
+    известный блок http:80 со стика (UPDATE #18/19), подтверждён.
+  - kinogo-hd.moy.su (https, впервые без rewrite): HttpException «Failed to connect or obtain
+    data, status code: -1» — коннект-уровень фейл: ICMP 7.6 мс жив, TCP 443 открыт (T15.1),
+    но TLS/HTTP не Completes. ПК через VPN тот же host отдаёт webp → сервер селективно
+    отбраковывает трафик стика (IP-репутация/RU-TS или TLS-fingerprint). Вердикт: DEAD на целевой сети.
+  - ⚠️ kinogo.is: в логе единственные запросы — `http://kinogo.is/...` (порт 80!): rewrite-правило
+    гонит его в известный заблокированный scheme. HTTPS со стика НЕ ТЕСТИРОВАЛСЯ (ICMP 28.6 мс,
+    Cloudflare 104.21.28.79). Вердикт «kinogo.is DEAD» ПРЕЖДЕВРЕМЕННЫЙ — кандидат follow-up:
+    добавить kinogo.is в NO_REWRITE_HOSTS (CF, 443 почти наверняка жив) и перепрогнать сетку.
+- Итог по критерию (пониженному): хост-статистика в логах — ЕСТЬ; доступных хостов на текущей
+  конфигурации — 0, но kinogo.is требует перепроверки по https (единственная незондированная по-CF
+  возможность). Риск разведки 25–33% подтверждён как 0% на http-схемах.
+- Файл stream: t19_probe/t19_b124_stream.txt (1488 строк, bg-задача остановлена, на диске).
+
+### Хвосты T19 (диспетчер закрыл 19.12 после отчёта)
+- [x] Классы причин фейлов из stream-лога — выше (HttpException -1 / SocketTimeout port 80).
+- [x] Раздел «Полевой тест» UPDATE #25 заполнен фактическими цифрами — этот коммит.
+- [ ] (новый, малый) build125: kinogo.is в NO_REWRITE_HOSTS + перепрогон сетки; если CF-443 жив —
+  первые реальные постеры на стике (~8–16% каталога). Делегировать отдельным чатом или в T19.?
