@@ -47,8 +47,18 @@ object KinokongApi {
      * Rewrite https→http только для этих хостов; usesCleartextTraffic=true в манифесте.
      */
     private val POSTER_CDN_HOSTS = setOf(
-        "kinogo-hd.moy.su", "kinokong.day", "kinokong.es", "kinokong.is", "kinogoo.fm"
+        "kinokong.day", "kinokong.es", "kinokong.is", "kinogoo.fm"
     )
+
+    // T19 (решение диспетчера 3): kinogo-hd.moy.su ИСКЛЮЧЁН из https→http rewrite.
+    // TCP 443 у него открыт (T15.1: 185.86.95.66, UPDATE #11 не воспроизвёлся),
+    // а build123 гнал его в http:80 непроверенно. Держим https; живость со стика —
+    // через PosterHostStats (хост-статистика в логах, решение диспетчера 1).
+    // T20: + kinogo.is — в build124 регекс-обобщение гнало его в http:80 (UPDATE #25:
+    // вердикт «kinogo.is DEAD» ПРЕЖДЕВРЕМЕННЫЙ, https со стика не тестировался).
+    // Cloudflare (104.21.28.79), ICMP ~28.6 мс; 443 почти наверняка жив — проверим
+    // хост-статистикой после перепрогона сетки.
+    private val NO_REWRITE_HOSTS = setOf("kinogo-hd.moy.su", "kinogo.is")
 
     // build120 полевой прогон: точное совпадение промахнулось на kinokong.es (причина не установлена —
     // байткод и <clinit> корректны), плюс нашёлся хост kinogoo.fm вне списка.
@@ -62,6 +72,7 @@ object KinokongApi {
         val rest = clean.substring(8)
         // ВАЖНО: missingDelimiterValue по умолчанию = receiver; явный "" ломал host при отсутствии порта/слэша
         val host = rest.substringBefore('/').substringBefore(':').lowercase()
+        if (host in NO_REWRITE_HOSTS) return clean
         if (host in POSTER_CDN_HOSTS) return "http://" + rest
         return if (posterHostRe.matches(host) && !host.endsWith(".site")) "http://" + rest else clean
     }
@@ -205,4 +216,38 @@ object KinokongApi {
     /** uuid из URL карточки /film/{uuid} (null — не kinokong-URL). */
     fun uuidFromUrl(url: String): String? =
         Regex("""kinokong\.site/film/([^/?#]+)""").find(url)?.groupValues?.get(1)
+}
+
+/**
+ * T19 (решение диспетчера 1): хост-статистика постер-загрузок — ground truth,
+ * какие хосты постеров ЖИВЫ со стика (kinogo.is / kinogo-hd.moy.su — незондированы).
+ * Критерий готовности понижен: «все доступные хосты + хост-статистика в логах»
+ * (большинство позиций недостижимо без прокси — прокси запрещён, UPDATE #19).
+ * Объект чистый (без android.util.Log) — юнит-тестируем; summary() логирует вызывающий.
+ * Счётчики копятся за жизнь приложения — logcat и так хранит историю прогонов.
+ */
+object PosterHostStats {
+    private val okHosts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val failHosts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    fun hostOf(url: String): String =
+        runCatching { java.net.URL(url).host.lowercase() }.getOrNull()?.take(60) ?: url.take(60)
+
+    fun record(url: String, success: Boolean) {
+        val h = hostOf(url)
+        if (success) okHosts.merge(h, 1, Int::plus) else failHosts.merge(h, 1, Int::plus)
+    }
+
+    /** «host: ok=N fail=M VERDICT; …» — VERDICT: OK (все ok) / DEAD (все fail) / MIXED. */
+    fun summary(): String {
+        if (okHosts.isEmpty() && failHosts.isEmpty()) return "(no poster loads)"
+        return (okHosts.keys + failHosts.keys).sorted().joinToString("; ") { h ->
+            val o = okHosts[h] ?: 0
+            val f = failHosts[h] ?: 0
+            val verdict = if (o > 0 && f == 0) "OK" else if (o == 0) "DEAD" else "MIXED"
+            "$h: ok=$o fail=$f $verdict"
+        }
+    }
+
+    fun clear() { okHosts.clear(); failHosts.clear() }
 }

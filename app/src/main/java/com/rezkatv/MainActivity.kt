@@ -50,6 +50,8 @@ class MainActivity : Activity() {
     // Это предотвращает гонку: медленная стартовая загрузка (Rezka ~20с) не должна
     // перезаписывать результат более нового переключения источника (Kinokong).
     @Volatile private var loadGen = 0
+    // T19: отложенный дамп хост-статистики постеров (решение диспетчера 1)
+    private var posterStatsDump: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -329,6 +331,20 @@ class MainActivity : Activity() {
         loadSingle(cat.first, cat.second)
     }
 
+    /**
+     * T19 (решение диспетчера 1): «все доступные хосты + хост-статистика в логах».
+     * Постеры грузятся асимптотично (Glide), поэтому дамп отложенный: +20 c после
+     * построения сетки — 24 карточки успевают отгрузиться. Повторные вызовы коалесцируются.
+     */
+    private fun schedulePosterStatsDump() {
+        posterStatsDump?.let { contentCol.removeCallbacks(it) }
+        val r = Runnable {
+            android.util.Log.i("RezkaTV", "poster host stats: ${PosterHostStats.summary()}")
+        }
+        posterStatsDump = r
+        contentCol.postDelayed(r, 20_000)
+    }
+
     private fun firstFocusableIn(v: View): View? {
         if (v is Ui.PosterCard) return v
         if (v is android.view.ViewGroup) {
@@ -371,6 +387,7 @@ class MainActivity : Activity() {
                             contentCol.removeAllViews()
                             val row = buildRow(title, kItems, count = "${kItems.size} · Kinokong")
                             contentCol.addView(row)
+                            schedulePosterStatsDump()
                             contentCol.post {
                                 val cur = currentFocus
                                 if (isInContent(cur)) {

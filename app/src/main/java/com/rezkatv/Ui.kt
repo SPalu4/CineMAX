@@ -256,6 +256,8 @@ object Ui {
                                 "${it.javaClass.simpleName}: ${it.message?.take(90)}"
                             } ?: "unknown"
                             android.util.Log.w("RezkaTV", "poster glide fail: $urlRw | $cause")
+                            // T19 (решение 1): хост-статистика — ground truth живости хостов со стика
+                            PosterHostStats.record(urlRw, false)
                             placeholder.visibility = View.VISIBLE
                             return false
                         }
@@ -265,6 +267,7 @@ object Ui {
                             dataSource: com.bumptech.glide.load.DataSource, isFirstResource: Boolean
                         ): Boolean {
                             android.util.Log.i("RezkaTV", "poster glide ok: $urlRw")
+                            PosterHostStats.record(urlRw, true)
                             placeholder.visibility = View.GONE
                             return false
                         }
