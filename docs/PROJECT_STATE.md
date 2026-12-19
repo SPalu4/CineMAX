@@ -753,3 +753,55 @@ API; T17 не регрессировал; build123 + тесты + этот UPDAT
 - Rezka: wall/premium-заглушки + сегодня transient TLS-фейл rezka.fi; Filmix: фильмы играют
   (T18), сериалы — полевой прогон не сделан (хвост очереди).
 - T14 Zona: вердикт UPDATE #12/#13 (домен продаётся) — закрыта как UNAVAILABLE, кода не требует.
+
+---
+
+## UPDATE #27 — T21/T21b ЗАКРЫТЫ: сериалы Filmix со стика (19.12 ночь, build126)
+
+### Что сделано
+- R1 (клик по Filmix-карточке из поиска): mobile-search элементы без post_url → url="" → нет
+  f_direct → Rezka-путь (смерть). ФИКС: FilmixApi.synthItemUrl(id, section) =
+  https://filmix.gg/{seria|film}/{id}-x.html (матчится regex'ом /(\d{2,7})-[a-z] в DetailActivity;
+  id уже в mobileIds). Коммит fd61f33.
+- R2 (амфибия bestMatch «Кухня»): search() склеивает (movies+series), точных «Кухня» несколько —
+  фильм 170380 (2023) шёл РАНЬШЕ сериала 112528 → bestMatch держал первый score=3 → «потоков нет».
+  ФИКС: bestMatch(query, results, preferSeries = MovieInfo.isSeries) — тай-брейк точных совпадений
+  по типу карточки Rezka (маркер initCDNSeriesEvents); null = legacy-поведение.
+- Тесты: FilmixSearchSelectionTest 6/6 (фикстура живого ответа «Кухня»: 170380/70124/117035/112528);
+  всего 44/44 зелёных (build126.log). versionCode 126 на стике (adb install -r Success).
+
+### Полевой прогон (диспетчер-чат, 21:51–22:05; подтверждение пользователя «фильм проигрывается»)
+- МОБИЛЬНЫЙ API СО СТИКА РАБОТАЕТ (закрывает «неизвестный факт» брифа T21b): search 'Кухня' →
+  site=0, mobile=50; Rezka-search честного фейла → fallback-сетка 15 карточек «HD · filmix».
+- R1 ПОЛЕВО ПОДТВЕРЖДЁН: клик → f_direct → «источник готов (#117035)» (СЕРИАЛ, 9 эп., «Оригинал
+  (русский)») и (#176268) (ФИЛЬМ, 2× MVO 1080). До фикса R1 оба клика死 в Rezka-пути.
+- StubCheck ВЫПОЛНЕН: traffic_sampler_e5.txt — 9 дельт 5.67–9.59 МБ/31 с (сумма 66.6 МБ/4.5 мин);
+  ЖИВОЙ замер после отчёта +4.44 МБ/20 с; mCurrentFocus=PlayerActivity. Чёрные screencap'ы —
+  hardware-overlay SurfaceView (артефакт съёмки, не провал playback).
+- R2 полевой верификации НЕ подвергся (нужны rezka-сериальные карточки; все зеркала tonight легли)
+  — покрытие юнит-тестами. Честная оговорка в вердикте.
+
+### Находки среды ( tonight, не регрессии кода)
+- Rezka-зеркала: rezka.fi/hdrezka.me/rezka.ag/hdrezka.vip — SSLHandshakeException ×3 стратегии
+  (TCP:443 CONNECTED по toybox nc → TLS режется по SNI, класс T19/T20); hdrezka.life/rezka.lv/
+  hdrezka.so — UnknownHost; filmix.biz/filmix.my site-путь — proxyerror EOF (смерть T8/T18).
+- werkecdn: nl03:443 TCP DEAD (timeout 8s → «Ошибка 2002» у #117035), но nl215/nl221/nl225:443
+  CONNECTED, filmixapp.cyou:80 OK — умерла ОДНА нода, не весь CDN.
+- Tooling: toybox nc без -z (только -w N + </dev/null); /dev/tcp в mksh не работает;
+  timeout /t ломает cmd-цепочки ("Input redirection is not supported"); ADBKeyboard перекрывает
+  диалог — первый тап по кнопке съедается IME, лечится keyevent 4 ( BACK) + повторный тап;
+  JAVA_HOME в cmd без кавычек захватывает пробел (set "JAVA_HOME=...").
+
+### Очередь после UPDATE #27
+- T21c (новый, кандидат): ротация werkecdn-хостов при connect-timeout (nl03 → nl215/221/225 —
+  TCP-живые siblings) перед подачей episode-URL в ExoPlayer; вернёт к жизнь сериальные источники
+  типа #117035. Приоритет: высокий (playback-дыра только на мёртвых нодах).
+- T22 (Реестр зеркал, бриф chats/T22_rezka_mirrors.md):今晚 rezka-зеркала легли все — ровно тот
+  сценарий, ради которого строится watchdog+gist. Приоритет: высокий.
+- T21-хвост (сериальный R2 полевой): повторить, когда rezka-зеркала оживут (серииальная карточка
+  Rezka → «Кухня» → ожидаем bestMatch=112528).
+
+### Артефакты
+stick_tests_t21b/ (traffic_sampler_e5.txt, log_t21b_field.txt, logcat_player_err.txt, logcat_e5.txt,
+дампы t21b_d2…e3.xml, скриншоты s1–s5/e4/e5, media_player_e5.txt, build126.log); build126.log (44/44);
+коммиты fd61f33 (код+тесты), далее safety-коммит UPDATE #27.
