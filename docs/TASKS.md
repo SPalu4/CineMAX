@@ -50,7 +50,7 @@
   - [x] T11.2 Alloha iframe: `beggins-as.stravers.live` 404 на всё (path-форма, translation-параметр, Referer'ы; API куки не ставит) — хост мёртв/ротировался; NOT_FOUND-классификация работает корректно.
   - [x] T11.3 Title→kp резолвер — IdResolver исправлен: точное совпадение вместо containment (ловил ремек 1976 г. для «Рокки Это Я»), round-trip проверен (kp=5582129 type=MOVIE).
   - [x] **T11.5 Collaps — ЖИВАЯ цепочка воспроизведения (прорыв 18.12):** `apicollaps.cc/list` отдаёт полный metadata (name/origin_name/year/kp/imdb/type/quality/poster — вариант A, TMDb не нужен); точный match → datavex embed 200 AVAILABLE → `datavexParse: hls + audio=5 + cc=3` → подписанный master.m3u8. Проверено: «Интерстеллар» 169.1 мин = 1005 сегментов ENDLIST, 14 аудио-рендиций (rus0–4, ukr5, eng6); «Рокки — это я» (2026) exact → AVAILABLE.
-  - [ ] T11.4 UI-тест на стике: карточка → «Зеркала» → Play (Collaps HLS через PlayerActivity) — единственный непроверенный звен; код адаптера готов (onPlayClick → mCollaps.hls).
+  - [x] T11.4 UI-тест на стике ПРОЙДЕН 19.12: карточка → «Зеркала» → Play → ExoPlayer играет Collaps HLS (13 озвучек) **со стика без прокси**. Критерий Т11 Астры («хотя бы один стённый тайтл играет через зеркала со стика») выполнен на уровне UI-прогона. Приложение реально показывает фильмы без VPN/прокси.
   - [ ] T11.6 StubCheck + воспроизведение потоков каждого источника (общий с T4).
   Критерий: хотя бы один стённый тайтл играет через зеркала со стика. Бриф: ASTRA_BRIEF_1218.md UPDATE #8.
 - [x] **T12. Краш-форензика «сразу вылетает» (18.12)** — 3 нативных краша на стике (12:00/12:14/13:03) на СТАРЫХ APK: Go 1.26 wrapper звал `futex_time64` (ARM syscall 422), seccomp Android 9 его не разрешает → SIGSYS → Go sighandler → gopanic → SIGABRT (tombstones подтверждают). Исправлено в 13:15: проект на `cinemautls_go122.aar` (Go 1.22); текущий build100 (15:16) содержит его. Проверено: старт OK, MainActivity в foreground, каталог грузится (rezka.fi, 18 карточек), GoH2 ECH работает. В отчёт Астре: связка Go≥1.24 + arm32 + Android≤9 seccomp = SIGSYS.
@@ -64,9 +64,70 @@
 - [x] 2026-12-17: макет MAXimaTOR-TV-v3 (в RezkaTV)
 
 
+## T17 — UX тихого отказа StubCheck — ✅ ЗАКРЫТ (19.12, см. PROJECT_STATE.md UPDATE #22)
+
+**Симптом (полевой прогон 19.12, артефакты `stick_tests_1219_stubcheck/`):**
+Rezka отдаёт заглушку (premium_content=1, 1 URL на все качества, 60-сек mp4, voidcrystal.org).
+StubCheck.classify → PREMIUM_REQUIRED → «оставлено=0» — плеер НЕ открывается (правильно).
+НО на карточке НЕ появляется никакого сообщения: юзер жмёт «СМОТРЕТЬ» → тишина.
+Проверено на 2 тайтлах («Король Фриско», «Охота») + повтор — consistently.
+
+**Контекст кода:**
+- DetailActivity.kt:1526-1603 — путь `if (streams.isEmpty())`: ставит «Загрузка потоков...», Thread→fetch→StubCheck;
+  при kept.isEmpty() должен поставить «⚠️ Премиум-контент: Rezka отдаёт заглушку...» (строка 1583) и return.
+- statusView (строка 216-221) — НЕ сбрасывается в ноль нигде, visibility не меняется.
+- Но в uiautomator-дампе (`ui_feedback.xml`) statusView ОТСУТСТВУЕТ в иерархии, и скриншот
+  (`feedback_screen.png`) сообщения не показывает. Значит либо (а) fetch-путь не тот (сообщение не из playButton-обработчика),
+  либо (б) statusView скрыт/нулевой высотой/вне экрана, либо (в) другой код-путь гасит сообщение.
+
+**Шаги разбора:**
+- [x] T17.1 — трассировка: root cause = layout, statusView получал 0 px в right-колонке
+  (MATCH_PARENT height в горизонтальном panel = высота постера 648px, контент заполнил ровно её).
+- [x] T17.2 — подтверждено: uiautomator пропускает views с 0 height → statusView отсутствовал в дампе.
+- [x] T17.3 — фикс в build121: statusView перенесён в rootBg под панелью + showPlayStatus()
+  (statusView + Toast + логирование); PlayStatusMessage.kt + 6 юнит-тестов; 23/23 зелёные.
+- [x] T17.4 — полевой тест на стике (19.12 вечер, «Обитель зла» id=89154):
+  statusView виден [72,792]→[1848,845]; тап «СМОТРЕТЬ» при битом источнике →
+  видимое сообщение («Filmix: потоков нет. Переключитесь на Rezka.» и др.), плеер не
+  открывается. Цепочка Rezka-wall → Filmix fallback видна в logcat (t17_4_load_trace.txt).
+  Ветка PREMIUM_REQUIRED покрыта теми же тестами.
+
+**Побочные находки полевого теста (записаны в UPDATE #22):**
+- Скриншот 1200×675 vs tap-координаты 1920×1080 — «неработающие тапы» были ошибкой масштабирования.
+- Ветка DetailActivity.kt:1531 не логирует — после logcat -c буфер пустой.
+- FilmixApi со стика: proxyerror: use of closed network connection (в очередь к filmix-задаче).
+
+**Смежное наблюдение того же прогона (НЕ баг, констатация):** весь каталог Rezka с RU-IP
+сейчас отдаёт только премиум-заглушки → регресс Rezka-плеера на потоках невозможен,
+пока Rezka живёт; реальный playback сейчас = Kinokong (интерх-CDN).
+
 ## T14 — Каталог Zona без прокси — СЕЙЧАС (19.12)
 > Стартовое сообщение нового чата: «Прочитай PROJECT_STATE.md (раздел UPDATE #11) и docs/TASKS.md. Работаем только над T14. Прокси не использовать.»
 - [x] T14.1 — Python-прототип regvis-протокола — ВЫПОЛНЕН С ВЕРДИКТОМ: протокол воспроизведён полностью (GET zona.mx/ → splash содержит готовый server-side токен `extra`=base64(IP|TS|домен|домен/путь|0|ua_lower|headersJSON|botJSON|TS), генерируемый под каждый наш GET → POST JSON {ancho,alto,ancho_ventana,alto_ventana,ratio,url_origen,extra} на /regvis.php → 200, пустое тело). НО за zona.mx каталога НЕТ: это страница **продажи домена** (broker.mx = «Especialistas en Dominios MX», продажа/leasing через Escrow.com), regvis.php = beacon регистрации визита (куки не выдаёт никогда, разблокировки не даёт), «Enviando...» = состояние кнопки формы продажи; js/p.js и js/c.js (broker.mx/beta/js/) = 200, UI-скрипты брокерской страницы (p.js — hide-header-on-scroll; c.js — валидация формы продажи: enviar/tosaccept). Гипотеза «анти-бот шлюз» опровергнута. Прочие домены Zona мертвы: zona.tv → JS-редирект на /lander (parked), zona.tube → TLS-timeout, zonahd.ru/zona.hd → нет DNS. Критерий «HTML каталога» недостижим на zona.mx — каталога не существует. Прототип: `zona_regvis_proto.py` (корень рабочей папки; профили pc / `--stick` = Android TV UA + экран 1920×1080, retry со свежим токеном, cookie-jar, маркерный анализ; прогнан на обоих профилях). Доказательства: `zona_splash.html`, `zona_after_regvis_{pc,stick}_*.html`; вердикт — PROJECT_STATE.md UPDATE #12.
 - [x] T14.2 — Реализовано по решению пользователя (вариант «показать недоступной через существующий механизм», не удаление строки и не хардкод dead-списка): в `SourceManager.Source` добавлен `expectedMarkers: List<String> = emptyList()` (образец — `MirrorsApi.checkAllohaIframe`); `checkOne` читает тело homepage (≤128 КБ, gzip не шлём → не распаковываем), и если маркеры заданы и ни один не найден → UNAVAILABLE + лог. У Zona: `expectedMarkers = listOf("фильм", "сериал", "жанр")` (лексика живого каталога); splash-продажа zona.mx (испанский/английский) маркеров не содержит → «недоступен в текущей сети» (красный, как Kinobase). Проверено на реальном splash: маркеров нет → UNAVAILABLE. Остальные источники не затронуты (пустой список = прежняя reachability-проверка). Сборка: versionCode 119, `assembleDebug` OK (~44 c), APK `app/build/outputs/apk/debug/app-debug.apk`.
 - [ ] T14.3 — Полевой тест на стике: установить build119 → в селекторе Zona должна отображаться красная «недоступен в текущей сети» (было «доступен» = 200 от parked-домена), остальные статусы без изменений; залог-строка `SourceManager: Zona: HTTP 200 без каталог-маркеров → UNAVAILABLE`. Готово к прогону (APK собран), исполнение — за стиком (следующий чат).
 - Связанные открытые вопросы (не блокируют T14): T15 — постеры Kinokong с RU-IP; решение по genre-blind Rezka (честные подписи vs жанровый источник).
+
+
+## План 19.12 (решение пользователя): сначала добить Kinokong, потом Rezka-зеркала
+
+### T15 — добить Kinokong (СЕЙЧАС)
+- [x] T15.1 — разведка плеера (19.12): плееры отдаёт JSON API GET kinokong.site/api/films/{uuid} (players[]: url/providerKey). Из 4 плееров ЖИВ только Collaps: api.nextembed.ws/embed/movie/{id} → подписанный master.m3u8 (~10 сут) на interkh.com (hye1eaipby4w ✓ / ghzbfjzbazc ✓ / x-bc ✗ timeout со стика). Alloha (allarknow.online→stloadi.live) — 404, HDVB (clement134quo.com) — domain for sale, lumex (p.lumex.space) — timeout: мертвы везде. Полевой прогон mpv-android на стике: master+audio-индексы interkh открыты с RU-IP. Вывод: видеохост играет с RU-IP.
+- [x] T15.2 — интеграция выполнена (build120): карточка+плееры из GET /api/films/{uuid} (KinokongApi.fetchMovie/pickCollapsPlayer/fetchEmbedHtml); просмотр через переиспользованный MirrorsApi.datavexParse (nextembed-embed = структура datavex, проверено фикстурой kino_emb_collaps.html: 10 эпизодов S1, hls у всех); плеер ExoPlayer/PlayerActivity как у Rezka (ключ прогресса kinokong, титул [Kinokong], панель сезонов/серий T13.3 работает); живой плеер только Collaps (nextembed→interkh, t≈10 сут, refresh если ссылке >6ч); dead-плееры не пробуются; x-bc failover не учитывается. Остался полевой тест на стике.
+- [ ] T15.3 — постеры: rewrite подтверждён в рантайме (http:// в логах), но http:80 со стика режется как 443 (16+ URL status -1). КАТАЛОГ Kinokong = плейсхолдеры (предварительное решение, данных достаточно). Гипотеза «API-poster + fallback kinogo-hd.moy.su в карточке» — требует probing'а со стика (TCP 443 открыт по T15.1). Полевой прогон пунктов 2–5 (воспроизведение/сериалы/регресс) — ВСЁ ЕЩЁ НЕ ВЫПОЛНЕН (два чата подряд исчерпали бюджет на каталоге).
+- [ ] (хвост) добить 30-с playback-тест: подтвердить скачивание .ts-сегментов interkh со стика.
+- ⚠️ Домен из настроек чужого приложения `x.kinokongz.cam` — МЁРТВ (DNS не резолвится, 19.12 с ПК). Не тратить время; наш kinokong.site жив и даёт жанры.
+
+### T16 — Rezka: автоподбор зеркал (по образцу HD alphabox, скрин 19.12)
+> Механика чужого приложения: «Автоподбор зеркала HDRezka — проверяет 59 зеркал по поиску и карточке; активная капча и вход пропускает» + «Проверить зеркала сейчас» + задержка запросов. У них активное: hdrezkavktest.org (у нас 200, но 0 карточек — их логика проверки иная).
+- [ ] T16.1 — собрать список зеркал hdrezka-семейства (у нас уже rezka.fi/hdrezka.life/rezka.lv/hdrezka.so + можно взять публичные списки зеркал rezka).
+- [ ] T16.2 — probe «поиск + карточка»: 200 ≠ рабочее; проверять наличие каталожной разметки (наш expectedMarkers-механизм уже есть в SourceManager!).
+- [ ] T16.3 — фоновый автоподбор + персист активного зеркала (prefs), кнопка «Проверить сейчас» в настройках; genre-blind вердикт привязать к зеркалу.
+- [ ] T16.4 — полевой тест со стика.
+
+### Развед-находки 19.12 (из скрина настроек чужого приложения)
+- filmix.my → 200, ~337 карточек, title «Filmix» (с ПК/VPN). **Кандидат №1 для реанимации Filmix** — проверить со стика (filmix.gg мёртв с домашнего IP).
+- kinozal.tv → refused с ПК/VPN (иностран IP); со стика (RU) может работать — отдельная проба.
+- hdrezkavktest.org → 200, но без каталога (landing).
+
+- 19.12 APK-разбор (HD-VideoBox 2.5.1): см. PROJECT_STATE.md UPDATE #15. Ключевое: 59 зеркал — РЕМОТНые (в APK только rezka.ag + kinozal.tv); механика pref_rezka_auto_mirror/check_now/mirror_status + per-source delays; filmix.my в APK нет (удалённый конфиг).

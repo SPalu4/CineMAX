@@ -138,7 +138,7 @@ open class UTlsSocket(private var conn: ChromeConn?) : Socket() {
                 for (target in listOf("104.21.14.79", "172.67.202.168") + knownGood.take(1)) {
                     try {
                         // внешний SNI = cloudflare.com (DIAG прошёл), внутренний — filmix.biz
-                        val c = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com")
+                        val c = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com", host)
                         conn = c
                         Log.e("UTls", "ECH dial $host via $target OK: TLS ${c.version()} alpn=${c.negotiatedProtocol()}")
                         // T8: один раз на процесс — h1-запрос через свежий ECH-туннель.
@@ -149,7 +149,7 @@ open class UTlsSocket(private var conn: ChromeConn?) : Socket() {
                             // Android 9 с SIGSYS (syscall 422 = membarrier, seccomp), поэтому
                             // возвращены старые бинарь; ChromeConn.read/write уже экспонированы.
                             val d = runCatching {
-                                val hc = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com")
+                                val hc = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com", host)
                                 val req = ("GET / HTTP/1.1\r\nHost: $host\r\n" +
                                     "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36\r\n" +
                                     "Accept: */*\r\nConnection: close\r\n\r\n").toByteArray()
@@ -168,7 +168,7 @@ open class UTlsSocket(private var conn: ChromeConn?) : Socket() {
                             // Ожидаем от CF: SETTINGS + HEADERS(статус) — если придёт статус,
                             // туннель годен для h2 и дело в слое OkHttp; если close — режет CF.
                             val d2 = runCatching {
-                                val hc = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com")
+                                val hc = Cinemautls.dialChromeECH("$target:443", b64, "cloudflare.com", host)
                                 val hpack = byteArrayOf(
                                     0x82.toByte(), 0x87.toByte(), 0x84.toByte(), // :method GET, :scheme https, :path /
                                     0x00, 0x0A, 'f'.code.toByte(), 'i'.code.toByte(), 'l'.code.toByte(),
@@ -233,7 +233,7 @@ open class UTlsSocket(private var conn: ChromeConn?) : Socket() {
         // DIAG: ECH-расширение на заведомо живом SNI+IP — изолирует, режет ли TSPU сам ECH-ext
         runCatching { Cinemautls.fetchECH("filmix.biz") }.getOrNull()?.takeIf { it.contains(",") }?.let { r ->
             val b64 = r.substringBefore(",")
-            val rr = runCatching { Cinemautls.dialChromeECH("$diagIp:443", b64, "cloudflare.com") }
+            val rr = runCatching { Cinemautls.dialChromeECH("$diagIp:443", b64, "cloudflare.com", host) }
             rr.getOrNull()?.close()
             Log.e("UTls", "DIAG ECHext sni=cloudflare.com ip=$diagIp -> ${rr.fold({ "OK" }, { "FAIL: ${it.message}" })}")
         }

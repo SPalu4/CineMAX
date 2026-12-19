@@ -261,3 +261,303 @@
 3. Конец сессии: отметить [x] в TASKS.md, обновить этот файл, сделать коммит в CineMAX-base/cinemax
 4. Итоги сессий — отдельным файлом (традиция PROGRESS-*.md)
 5. Решения по API/архитектуре — сразу в этот файл
+
+
+============================================================
+СЛИЯНО 19.12 из корневого PROJECT_STATE.md (ошибка: правки писались не в тот файл)
+============================================================
+
+
+---
+
+## UPDATE #11 — 2026-12-19 (работа БЕЗ прокси; источники Zona/Kinokong; переезд в новый чат)
+
+### Правила (решения пользователя, действуют постоянно)
+1. **Главный приоритет: приложение работает с домашнего IP (стик, без VPN и прокси).** ПК имеет VPN → только диагностика; результаты с ПК могут быть ложными (и в обе стороны). Прокси — самая последняя опция, не раньше.
+2. Формат работы: **одна подзадача = один чат**; в конце сессии — обновление PROJECT_STATE.md + TASKS.md. Ассистент сам подтверждает продолжение шагов (не ждать «продолжай» от пользователя).
+3. **СтиК: экран 1920×1080** (не 1280×720!). adb: `tools\sdk\platform-tools\adb.exe`. Проверка UI дешевле через `uiautomator dump` + извлечение text="..." чем через скриншоты.
+4. Сборка: `gradlew.bat assembleDebug` в `CineMAX-base\cinemax`, предварительно `set JAVA_HOME=I:\AI_Projects\TV_Stick\tools\jdk-17.0.13+11` (иначе JAVA_HOME not set).
+
+### Статус источников (проверено на стике 19.12, uiautomator-дампом)
+- **Rezka**: доступна, каталог 36 фильмов, постеры грузятся ✓. Но **genre-blind** (все категории идентичны) — нерешённый вопрос: честная подпись категорий vs жанровый источник.
+- **Filmix**: недоступен со стика/домашнего IP (EOF при чтении ответа, та же сигнатура что у Kinobox). «Взлом» filmix昨天 был с ПК через VPN — без VPN на стике не работает.
+- **Zona**: был мёртвый `zona.run` → **исправлено на `zona.mx`** (SourceManager.kt строка ~32). Статус на стике теперь «доступна» (проверено). 
+- **SeasonVar**: недоступна с домашнего IP.
+- **Kinokong**: **ИНТЕГРИРОВАН И РАБОТАЕТ** — каталог 24 тайтла + жанры (Боевики/Фантастика/Комедии/Драмы) с РЕАЛЬНО разным контентом (живой домен kinokong.site). Починены: race-condition переключения источника (generation-guard — старый асинхронный запрос больше не затирает новый источник) и бейдж карточек («HD · kinokong» вместо «HD · rezka»).
+- **Kinobase**: недоступен.
+
+### Kinokong-постеры — блокировка по IP (НЕ решена, без прокси)
+- Постеры лежат на внешних зеркалах: kinogo-hd.moy.su / kinokong.es / kinogo.is / kinokong.day (og:image карточек = kinogo-hd.moy.su; на самом kinokong.site постеров нет).
+- С домашнего IP (стик): TCP-соединение обрывается (Glide «status code: -1»), при этом ICMP/ping проходит; с ПК (иностран. IP) — 200 OK. Вывод: **CDN блокят российские IP на TCP/HTTP-уровне** (не DNS, не TLS).
+- Варианты без прокси: (а) найти альтернативное живое с RU зеркало постеров; (б) серверная подкачка постеров через рабочий узел; (в) плейсхолдеры. Открытый вопрос.
+
+### Протокол Zona (реверс-инжиниринг готов, каталог не получен)
+- `zona.mx` = анти-бот шлюз: splash-страница «Enviando...» (broker.mx). JS собирает `datosVisita.extra = base64(IP|YYYYMMDDHHMMSS|домен|путь|0|User-Agent|headersJSON|botJSON|timestamp)` и POST-ит JSON на `https://zona.mx/regvis.php` (Content-Type: application/json). Прямой POST без браузерной сессии → **403**. Разрешение домена — `broker.mx/beta/eng.php?dom=zona.mx` + js/p.js (client-side, серверный GET отдаёт только spinner).
+- Мёртвые домены: zona.run / zona.plus / zona.net. zona.by — parked-заглушка.
+- **Сверка с HD alphabox** (та же домашняя сеть, без VPN): их «Zona — доступен» = живой домен (проверка reachability); их «Kinokong — недоступен» = они бьют в мёртвое зеркало (наш kinokong.site жив — в этом месте мы точнее их).
+- Формат extra-токена полностью расшифрован (см. STATUS_zona_2026-12-19.md в корне рабочей папки — дым-тесты).
+
+### Следующая подзадача → TASKS.md T14: Каталог Zona без прокси (реплика regvis-протокола).
+
+---
+
+## UPDATE #12 — 2026-12-19 (T14.1 завершена; вердикт Zona: домен продаётся, а не анти-бот шлюз)
+
+### Результаты T14.1 (Python-прототип, без прокси)
+- Протокол воспроизведён полностью: GET zona.mx/ → splash содержит **готовый server-side токен** `extra = base64(IP|YYYYMMDDHHMMSS|домен|домен/путь|0|ua_lower|headersJSON|botJSON|TS)`; токен генерируется сервером под каждый наш GET (в headers_json — ровно те заголовки, которые мы отправили; часовой пояс сервера UTC-5) → POST JSON `{ancho,alto,ancho_ventana,alto_ventana,ratio,url_origen,extra}` на `/regvis.php` (Content-Type: application/json) → **200, пустое тело**. Повторные попытки со свежим токеном — тот же результат.
+- Прототип: `zona_regvis_proto.py` (корень рабочей папки): профили `pc` / `--stick` (Android TV UA + экран 1920×1080 по UPDATE #11), cookie-jar, retry, маркерный анализ каталога. Прогнан на обоих профилях — одинаковый результат.
+- **Сессий нет**: cookie не выдаются ни на GET, ни на regvis POST; после regvis re-GET / → тот же splash. Разблокировки не происходит никогда.
+
+### Вердикт: за zona.mx каталога Zona НЕ СУЩЕСТВУЕТ
+- Splash — страница **продажи домена**: видимый текст «Domain leasing / purchase — Dominio disponible en compra / alquiler»; кнопка INFO → `broker.mx/beta/dom.php?dom=zona.mx`; broker.mx = «Especialistas en Dominios MX» (продажа/leasing anual через Escrow.com / карту / PayPal / Bitcoin / Mercado Pago).
+- regvis.php = beacon регистрации визита (аналитика брокера), не unlock. «Enviando...» = состояние кнопки «Enviar» формы продажи (не анти-бот спиннер). botJSON в extra (`is_bot/is_allowed/bot_type/confidence`) — бот-фильтр самого брокера. js/p.js и js/c.js (broker.mx/beta/js/, относительный путь от /beta/eng.php) — **200, UI-скрипты** брокерской страницы: p.js — hide-header-on-scroll, c.js — валидация/отправка формы продажи (enviar, tosaccept). Скрытой «client-side resolution» логики в них нет.
+- Гипотеза UPDATE #11 «zona.mx = анти-бот шлюз Zona» — **опровергнута**. Статус «Zona доступна» на стике = 200 от parked-домена (та же ловушка reachability-проверки, что у HD alphabox: «их Zona доступен = живой домен»). 
+
+### Прочие домены Zona (проверено сегодня, без прокси)
+- zona.tv → 200, но JS-редирект на `/lander` (parked/lander-страница).
+- zona.tube (5.35.170.70) → TLS handshake timeout.
+- zonahd.ru / zona.hd → нет DNS. (Ранее: zona.run/zona.plus/zona.net — мертвы, zona.by — parked.)
+- Веб-поиск: от проекта «Zona» остались только комьюнити-страницы VK Видео/Okko (@appzona, @zonaserialov); живого стриминг-домена не найдено.
+
+### Итог / следующие шаги
+- **T14.2/T14.3 заблокированы решением пользователя**: (a) пометить Zona мёртвой в SourceManager (рекомендация — как Kinobase/SeasonVar); (b) оставить «доступна» reachability-only (вводит в заблуждение); (c) охота за новым зеркалом (низкая вероятность).
+- Прототип и формат extra задокументированы — переиспользуемы, если встретится живой домен с тем же брокерным шлюзом (маловероятно).
+- Напоминаю открытые вопросы без блокировки: T15 — постеры Kinokong с RU-IP; genre-blind Rezka.
+
+---
+
+## UPDATE #13 — 2026-12-19 (T14.2: Zona → UNAVAILABLE через expectedMarkers; build119)
+
+### Решение пользователя (реализовано)
+- Строку Zona в списке НЕ удалять: показывать её как «недоступен в текущей сети» (как Kinobase) через уже существующий механизм expectedMarkers (образец — `MirrorsApi.checkAllohaIframe`: 200 без ожидаемой разметки ≠ AVAILABLE). Хардкод dead-списка не потребовался.
+
+### Реализация (SourceManager.kt)
+- `Source` получил поле `expectedMarkers: List<String> = emptyList()`; `checkOne` после HTTP-пробы читает тело homepage (cap 128 КБ; gzip не распаковываем — Accept-Encoding не отправляем) и если маркеры непусты и не найдено ни одного → UNAVAILABLE + `Log.w`.
+- Zona: `expectedMarkers = listOf("фильм", "сериал", "жанр")` — лексика живого русскоязычного каталога. Splash-продажа zona.mx (испанский/английский) маркеров не содержит → UNAVAILABLE. Проверено локально на реальном `zona_splash.html`: маркеров 0 → UNAVAILABLE.
+- Остальные источники: маркеры пусты → поведение прежнее (чистая reachability). Kinokong/Rezka не затронуты (у Kinokong этих слов в homepage нет, но маркеры ему не заданы).
+
+### Сборка
+- versionCode 119 / versionName 1.0-build119; `gradlew.bat assembleDebug` — BUILD_OK (~44 c). APK: `app/build/outputs/apk/debug/app-debug.apk` (29.4 МБ).
+
+### Исправление разведданных (важно для протокола)
+- `broker.mx/beta/js/p.js` и `c.js` — **200, UI-скрипты** (ранее в отчётах стояло «404» — били не по тому пути: относительный `js/p.js` от `/beta/eng.php` = `/beta/js/p.js`). p.js — hide-header-on-scroll; c.js — валидация/отправка формы продажи (enviar, tosaccept, «Enviando...» = состояние её кнопки). Скрытой client-side «resolution» логики нет — вердикт UPDATE #12 не меняется.
+
+### T14.3 (следующий чат, за стиком)
+- Установить build119 на стик (домашний IP, без прокси): в селекторе Zona — красная «недоступен в текущей сети» (вместо ложного «доступен»); остальные статусы (Rezka доступна, Kinokong доступен, Filmix/SeasonVar/Kinobase недоступны) — без изменений; в logcat ожидаема строка `SourceManager: Zona: HTTP 200 без каталог-маркеров → UNAVAILABLE`.
+
+
+## UPDATE #14 — 2026-12-19 (T11.4: воспроизведение на стике БЕЗ прокси — приложение « смотрящее»)
+- Полевой прогон на стике: карточка → «Зеркала» → Play → **ExoPlayer играет Collaps HLS (13 озвучек)** без VPN/прокси.
+- Критерий Т11 Астры («хотя бы один стённый тайтл играет через зеркала со стика») — выполнен.
+- Значимость: rezka-стена + Filmix мертвы с домашнего IP → зеркала Collaps/Datavex стали ОСНОВНЫМ путём просмотра. Каталог: Rezka + Kinokong; жанры: только Kinokong (Rezka genre-blind).
+- T14 (Zona) закрыта полностью: домен продаётся, источник помечен UNAVAILABLE через expectedMarkers (build119, полевой тест пройден).
+- Следующий вектор: (B) разведка Kinokong-плеера с RU-IP (играет ли видеохост, как постер-CDN?); (C) постеры Kinokong без прокси; (D) честные подписи genre-blind Rezka; коммит накопленных правок; прокси — в самом конце.
+
+
+## UPDATE #15 — 2026-12-19 (разбор APK конкурента HD-VideoBox 2.5.1)
+APK: `HD-VideoBox-2.5.1.apk` (корень рабочей папки). Извлечено без jadx (dex-парсер + arsc + AXML):
+
+### Архитектура конкурента
+- classes.dex минимален (302 строки) — приложение **практично полностью управляется удалённо**.
+- Hardcoded зеркала ВСЕГО два: **rezka.ag** (дефолт Rezka) и **kinozal.tv**. 
+- «59 зеркал HDRezka», filmix.my, x.kinokongz.cam, hdrezkavktest.org — в APK ОТСУТСТВУЮТ → подтягиваются с удалённого конфига или сохраняются от пользователя.
+- Инфраструктура: server1.xyz/server2.xyz (parked/мертвы), tparser.me (не резолвится), maxvol.pro (t.me-канал), jac.red (SPA автора: docs.jacred.stream, эндпоинты /settings /stats /clients /jobs — не источник зеркал), getvideocatalog.li (сайт обновлений), Firebase hdvb-7e1b9.firebaseio.com (root/config/mirrors/app/settings .json → все 404, но конкретные пути могут отдаваться при авторизации/ключах).
+- Прочие домены в APK: filmozavr.com, uakino.club, tolokа.to, emule.is, torrent.by, torlook.info.
+
+### Механика автоподбора зеркал (из ключей pref-экранов blocks_settings.xml)
+`pref_rezka_auto_mirror` (вкл/выкл) + `pref_rezka_check_now` (кнопка «Проверить сейчас») + `pref_rezka_mirror_status` (статус активного) + `pref_custom_rezka/filmix/kinokong/kinozal` (ручной оверрайд) + `pref_*_delays` (задержки). Проверка «по поиску и карточке» = запрос поиска + наличие карточек в ответе (наш expectedMarkers — прямое соответствие).
+
+### Выводы для нас
+- T16: список зеркал собираем сами (наши 4 + rezka.ag + публичные списки hdrezka-семейства); механика = auto_mirror + check_now + mirror_status + per-source delays; проверка — поиск+карточки (expectedMarkers ✓ готов).
+- T15: новых живых kinokong-доменов APK не дал (x.kinokongz.cam мёртв); kinozal.tv — отказ с foreign IP, пробуем со стика (RU-IP).
+- filmix.my: в APK нет → значит конкурент получил его удалённо; источник недоступен для разбора, но сам домен жив (200, 337 карточек) — проба со стика в приоритете.
+
+
+## UPDATE #16 — 2026-12-19 (T15.1: Kinokong-плеер разведан; Collaps играет с RU-IP)
+
+### Протокол (статический RE)
+- Карточка /film/{uuid} = SPA, бандл /app.js?v=1.9.54; плееры приходят сервером из JSON: GET https://kinokong.site/api/films/{uuid} → players[] (label/url/providerKey/kind), alternatives, playbackBlocked, poster. DOM-iframe парсить не нужно.
+- providerKey = web-kinogo-li / web-kinokong-day / web-kinokong-es: kinokong.site агрегирует семейство kinogo.li.
+- player-url.js: alloha-домены (allarknow.online и др., 9 шт.) рерайтятся в <prefix>stloadi.live.
+
+### Плееры (тест-тайтл «Палач» 2015)
+- Collaps api.nextembed.ws/embed/movie/4751 — ЖИВ: подписанный master.m3u8 (t≈10 сут) на interkh.com, 2 озвучки (NewStudio ru/Eng), failover-хосты в плейлисте.
+- Alloha allarknow.online/stloadi.live — 404; HDVB clement134quo.com — «domain for sale»; lumex p.lumex.space — timeout. Мертвы глобально.
+
+### Полевой тест со стика (RU-IP, без прокси)
+- mpv-android (is.xyz.mpv) открыл master.m3u8: hye1eaipby4w ✓, ghzbfjzbazc ✓ (audio-индексы), x-bc.interkh.com — Timeout ✗ (единственный мёртвый узел).
+- TCP 443 со стика: kinokong.site/api.nextembed.ws/interkh(2/3)/rezka.ag/kinokong.day ✓; kinogo-hd.moy.su — ОТКРЫТ (блок UPDATE #11 не воспроизвёлся → перепроверить в T15.3).
+- Вердикт: видеохост Kinokong доступен с домашнего RU-IP; интеграция — players[] из API, Collaps-плеер. Kinokong = полный источник (каталог+жанры+плеер).
+- Артефакты: kino_appjs_1912.js, kino_player-url_js.js, kino_api_830472.json, kino_emb_collaps.html, m3u8_url.txt, mpv_play1/2.png. На стике: mpv-android (можно удалить: adb uninstall is.xyz.mpv).
+
+
+### T15.3 — уточнение сигнатуры блока постеров (проба 19.12 вечер, стик)
+- Glide-ошибка теперь: `SSL handshake timed out` (Conscrypt) для kinokong.day/kinokong.es → **блок сместился с TCP на TLS/SNI-уровень** (TCP 443 открыт, ClientHello не проходит).
+- API /api/films/{uuid} поле poster/related.poster = kinogo-hd.moy.su (тот же CDN, альтернативного хоста нет).
+- С ПК: http://kinokong.day/... (порт 80) = 200 → **обход без прокси возможен через https→http rewrite** URL постеров.
+- Полевой намёк со стика: mpv-android открыл http-постер kinokong.day (лог: декод CL=mpeg1/jpeg, сетевых ошибок нет; скрин чёрный — inconclusive).
+- Проверка байтового совпадения http/https записана в `poster_http_check.txt` (корень рабочей папки).
+- **План T15.3:** (1) прочитать poster_http_check.txt; (2) в Glide-загрузчике KinokongApi rewrite https→http для хостов postер-CDN; (3) полевой тест каталога на стике.
+- T15.2 (интеграция players[] из /api/films/{uuid} + Collaps-плеер interkh) — рекомендуется как основная следующая подзадача: Kinokong становится полным источником (каталог+жанры+просмотр).
+
+
+## UPDATE #17 — 2026-12-19 (T15.2: Kinokong = полный источник; T15.3: poster https→http; build120)
+
+### Код (T15.2 — интеграция)
+- KinokongApi.kt: fetchMovie(uuid) → GET kinokong.site/api/films/{uuid} → KinokongMovie (title/year/genres/description/poster/playbackBlocked/players[], разбор org.json). pickCollapsPlayer(): iframe с collaps в providerKey/label или nextembed в URL; dead-плееры (Alloha/HDVB/lumex) не пробуются, трейлеры (kind=trailer) исключены. fetchEmbedHtml(): UA desktop Chrome + Referer kinokong.site. uuidFromUrl(): детект карточки.
+- DetailActivity: loadKinokong(uuid) — стаб-карточка из extras каталога → API → pickCollapsPlayer → embed → **MirrorsApi.datavexParse переиспользован** (nextembed-embed = та же структура makePlayer/playlist; проверено на фикстуре kino_emb_collaps.html: 1 сезон, 10 эпизодов, hls у всех, current=S1E1). isSeries = episodes>0 → панель сезонов/серий (T13.3) работает для Kinokong.
+- startCollapsPlayer параметризован (src="kinokong"): ключ прогресса v2:series:kinokong:.../m:{id}, титул [Kinokong], свой namespace указателя серий. Подписи interkh ~10 сут → refresh только если ссылки нет или ей >6ч (без 25-сек цикла datavex).
+- render(): eyebrow «• KINOKONG», rewrite постера перед Glide, чипсы озвучек из audio.names, seasonsBtn для kinokong-сериалов. onSourceToggle: guard «Kinokong = единственный источник карточки».
+- Тесты: fixture_kinokong_collaps.html + KinokongPlaylistTest (2 теста: полный разбор 10 эпизодов/hls/audio/duration/current; выбор текущей серии). versionCode 120.
+
+### Код (T15.3 — постеры)
+- KinokongApi.posterRewrite(url): https→http для хостов kinogo-hd.moy.su / kinokong.day / kinokong.es / kinokong.is (TLS/SNI-блок; http:80 = валидный JPEG, poster_http_check.txt).
+- Ui.loadPoster: urlRw = posterRewrite(url) в модели загрузки и логах (включая ветку else). PlayerActivity: isHls += "[Kinokong]" в титуле. usesCleartextTraffic=true уже был в манифесте.
+
+### Статус сборки — честно
+- Первый assembleDebug (build120, 47s, APK 29.4 МБ) — УСПЕШНО, но до позднейшей чистки Ui.kt и тестов.
+- Второй прогон: main скомпилировался; тесты упали на smart-cast в KinokongPlaylistTest — исправлено, но не пересобрано (лимит вызовов).
+- Осталось одно действие: `set "JAVA_HOME=I:\AI_Projects\TV_Stick\tools\jdk-17.0.13+11" && gradlew.bat assembleDebug testDebugUnitTest` → ждать BUILD SUCCESSFUL + 12 зелёных юнит-тестов (10 PlaylistParser + 2 Kinokong). Лог: build120_t152.log.
+
+### План полевого теста (стик, build120)
+1) Kinokong → категория → карточка → постер грузится (лог «poster glide ok: http://...»); 2) карточка → «Источник: Kinokong» → «поток готов» → «СМОТРЕТЬ» → ExoPlayer играет interkh master.m3u8, чипсы озвучек; 3) сериал → панель сезонов/серий → серия играет, прогресс по серии; 4) BACK/продолжение позиции; 5) регресс Rezka/Filmix/Зеркала не задет.
+
+
+## UPDATE #18 — 2026-12-19 (полевой тест build120 + РАЗБОР провала постеров: найден и исправлен баг substringBefore)
+
+### Полевой тест build120 (чат-исследователь)
+- APK на стике == локальный (MD5 ce107e17…, проверено повторно pull'ом /data/app/com.rezkatv-FfcwmcTl5zPjojGiOETRnA==/base.apk).
+- Тест 1: каталог Kinokong ✓ (24 items). Постеры ✗ 0/8: glide fail на https (kinokong.es ×7, kinogoo.fm ×1), «байткод вызывает posterRewrite → рантайм отдаёт https» — противоречие.
+- Тесты 2–5 (воспроизведение interkh, сериалы/прогресс, BACK/Продолжить, регресс плеера) и хвост T15.1 (.ts) — НЕ выполнены (бюджет). Частично: Rezka-каталог 36 items + постеры OK (images.rzk.ist); Filmix мёртв как и до build120 (не регресс).
+
+### РАЗБОР (чат-архив, сегодня): баг найден юнит-тестами
+- Корень: `rest.substringBefore('/', "").substringBefore(':', "")` — у Kotlin substringBefore **missingDelimiterValue по умолчанию = receiver**, но явный `""` возвращал ПУСТОЮ строку при отсутствии разделителя. URL без порта/слэша → host="" → никогда не в сете и не в regex → https возвращался как есть. Ровно symptом полевого прогона; javap байткод выглядел корректно (логика «читалась» правильно), поймал только исполняемый тест (println host=[] при всех входах).
+- Исправлено: `rest.substringBefore('/').substringBefore(':').lowercase()` + санитизация невидимых символов (\u200B-\u200D/\uFEFF/\u00A0/\s) + обобщение regex ^(kinokong|kinogo)[a-z0-9.-]*$ (кроме .site) + kinogoo.fm в список.
+- Новый тест-класс KinokongPosterRewriteTest (5 тестов): listedHosts/regexHosts/site+foreign/invisible/case+port. **Итого 17/17 зелёных** (10 PlaylistParser + 2 KinokongPlaylist + 5 PosterRewrite), лог build120_t153.log, BUILD SUCCESSFUL. APK переустановлен на стик.
+
+### Полевой ре-тест постеров после фикса (стик, RU-IP)
+- Rewrite в рантайме РАБОТАЕТ: логи «poster glide fail: **http://**kinokong.es/...» (было https).
+- НО: http:80 со стика тоже блокируется (HttpException status -1, те же хосты) — RU-IP режет И 443 (TLS/SNI), И 80 для kinokong.es/kinokong.day.(PC-проба http:80=200 была через VPN — не репрезентативна.)
+- Вывод: постер-CDN каталога Kinokong недоступны со стика без прокси на обоих портах. Варианты дальше: (a) протестировать kinogo-hd.moy.su (API-поле poster, TCP 443 по T15.1 ОТКРЫТ со стика) — если жив, использовать API-poster и в каталоге (дорого: N запросов) или только в карточке; (b) плейсхолдеры для Kinokong; (c) прокси для постеров — только как последний ресурс (нарушает автономность).
+- Методологический вывод: юнит-тесты на чистой логике ловят баги, которые статический RE/javap не видит — писать тесты на парсеры/rewrite сразу, не откладывать.
+
+
+## UPDATE #19 — 2026-12-19 (полевой прогон build120: тесты 0–1 подтверждены; 2–5 снова не выполнены)
+
+### Подтверждено на стике (19.12 ~14:05, чат-исследователь)
+- Окружение: APK = build120 с фиксом substringBefore (lastUpdateTime 14:00:19, совпадает с UPDATE #18).
+- Селектор источников: статусы корректны (Rezka/Kinokong доступны, Filmix/Zona/Kinobase недоступны, SeasonVar — проверка не завершена); переключение на Kinokong работает («Kinokong ▾»).
+- Каталог: «Все фильмы» 24 items ✓; «Драмы» 24 items ✓ (дампы UI t03–t08).
+- «Палач» (uuid 830472cb-a4ea-59c8-aae1-c05dc7c0996a) в первых 24 «Драм» НЕ найден (каталог отдаёт ~24 позиции) → для теста плеера нужен deep-link: am start -n com.rezkatv/.DetailActivity --es url "https://kinokong.site/film/830472cb-...".
+- Постеры: rewrite работает в рантайме (http:// в логах), НО http:80 со стика режется как 443 (status -1: kinokong.es ×10, kinokong.day ×4, kinogoo.fm ×1). Каталог-CDN постеров недоступны на обоих портах.
+- Артефакты: field_1912/ (t01–t08, logcat_full.log).
+
+### НЕ выполнено (бюджет сессии) — ПЕРЕЕЗЖАЕТ
+- Пункты 2–5 UPDATE #17: воспроизведение interkh, сериалы/прогресс, BACK/Продолжить, регресс Rezka-плеера — ВСЁ ЕЩЁ НЕ ПРОВЕРЕНО (второй подряд чат исчерпал бюджет на каталоге).
+- Проба kinogo-hd.moy.su (API-poster, TCP 443 открыт по T15.1) — не выполнена.
+- .ts-сегменты interkh (хвост T15.1) — не подтверждены.
+
+### Предварительное решение по постерам
+- Каталог Kinokong: ПЛЕЙСХОЛДЕРЫ (0/24 на обоих портах — данные достаточны).
+- Карточка: гипотеза «API-poster → fallback kinogo-hd.moy.su (related[].poster)» — требует полевого probing'а.
+- Прокси: не использовать.
+
+
+## UPDATE #20 — 2026-12-19 (пользовательский полевой отчёт: ФИЛЬМ ПРОИГРЫВАЕТСЯ)
+
+### Подтверждение телеметрии (стик 192.168.50.217, ~14:20)
+- PlayerActivity в фокусе, SurfaceView активен; панель управления не видна в uiautomator
+  (рендерится в own surface; screencap чёрный — overlay/video не захватывается).
+- media.metrics: uid 10095 (com.rezkatv) — активные кодеки OMX.amlogic.avc.decoder
+  1280x540 video/avc + OMX.google.aac.decoder audio/mp4a-latm, audiotrack MEDIA 48kHz.
+- com.rezkatv ~48% CPU, mediacodec активен.
+- Сеть wlan0: +2.1 МБ за ~7 c ≈ 2.4 Мбит/с устойчиво — непрерывный поток сегментов,
+  НЕ заглушка (приглушённый плейлист/минутка такого трафика не дают).
+
+### Подтверждение пользователя + разбор progress.xml и logcat
+- Источник: **Kinokong**. Это был **сериал**: S01E01, id 2040372351.
+- progress.xml: `v2:series:kinokong:2040372351:s:1:e:1` = 1108878 мс (18:29),
+  `_dur` = 2901569 мс (**48:21 — реальная длительность серии, не минутка-заглушка**).
+  → Прогресс просмотра СОХРАНЁН — механика «Продолжить» работает.
+- logcat 14:30:36: `DetailActivity: play: kinokong key=...s:1:e:1` →
+  `RezkaTV: play: HLS (2 озвучек) https://cdnr.interkh.com/.../1080_vYaSaS9e.mp4/master.m3u8`
+  → **CDN interkh.com** (проверенный good-хост), surface 1280x718, AVC+AAC декодеры живы.
+- Крашей нет (ошибки BillingClient — чужой процесс launcher pid 3787).
+- ExoPlayer Release через 9 c после старта (14:30:45) — пользователь вышел сам
+  (подтвердил 19.12). Багов нет.
+
+### Итог (Правило 1 выполнено)
+✅ Kinokong-сериал S01E01 реально воспроизводится: длительность 48:21 из источника,
+HLS interkh, 2 озвучки, ~18.5 мин просмотра + прогресс сохранён.
+Закрывает пункты UPDATE #17: «сериалы» (частично) и «прогресс просмотра».
+Остаётся: регресс Rezka-плеера (фильм), «Продолжить» при входе в карточку,
+interkh .ts-сегменты (косвенно подтверждены потоком 2.4 Мбит/с).
+
+
+## UPDATE #21 — 2026-12-19 вечер (Rezka-регресс: StubCheck пойман в бою; найден баг «тихий отказ» → T17)
+
+### Полевой прогон Rezka (стик, RU-IP, ~14:38–14:43)
+- Селектор источников переключён Kinokong→Rezka (тап по «Kinokong ▾» → «Rezka — доступен»);
+  каталог «36 · Rezka» с постерами — селектор и каталог Rezka ЖИВЫ.
+- Тайтлы «Король Фриско» и «Охота» (оба — сериалы S1E1/S1E2): ajax success=true,
+  **premium_content=1**, hosts=voidcrystal.org [first], 5 «качеств» = ОДИН URL,
+  probe mp4 = 60 сек → `StubCheck: classify: PREMIUM_REQUIRED — потоков=5, url=1,
+  все=один URL, премиум-флаг=true, заглушек=5, net=0, оставлено=0`.
+- **Плеер не открылся — фильтр T4 работает в бою** (первый полевой catch заглушки).
+- Констатация: ВЕСЬ каталог Rezka с RU-IP сейчас = премиум-заглушки →
+  регресс Rezka-плеера на потоках невозможен; реальный playback сегодня = Kinokong (interkh).
+
+### 🐛 Баг-кандидат: UX тихого отказа (→ T17 в TASKS.md)
+- После блокировки на карточке НЕТ никакого сообщения (скриншот feedback_screen.png +
+  ui_feedback.xml: statusView отсутствует в иерархии). Код DetailActivity.kt:1583
+  предусматривает «⚠️ Премиум-контент...» — но он не появляется. 3 прогона — consistently.
+- Гипотезы: (а) срабатывает другой код-путь (не 1526-1603); (б) statusView скрыт/нулевой;
+  (в) сообщение гасится после установки.
+- Артефакты: `stick_tests_1219_stubcheck/` (logcat×2, ui-дампы×3, скрины×3).
+
+### Итог дня (19.12)
+✅ Kinokong-сериал реально играет (48:21, interkh HLS, прогресс сохранён) — Правила 1 выполнены.
+✅ StubCheck-фильтр полевой-верифицирован (блокирует PREMIUM_REQUIRED заглушки).
+🐛 T17 «тихий отказ» — новая задача, разбирать отдельным чатом.
+⏳ Очередь: T17 → постеры kinogo-hd.moy.su → filmix.my со стика → T14 Zona regvis.
+
+---
+
+## UPDATE #22 (19.12, вечерний чат): T17 закрыт — layout-фикс верифицирован на стике
+
+### Сборка build121 ✅
+- `:app:testDebugUnitTest` — **23/23 зелёные**, включая 6 новых `PlayStatusMessageTest`.
+- Окружение: `-Xmx512m` + SerialGC + engine-in-process (OOM от 15:00 позади).
+- APK build121 установлен на стик (`adb install -r` → Success).
+
+### T17.4 полевой тест ✅ (T17 закрыт целиком)
+Карточка «Обитель зла» (rezka.fi id=89154, wall-страница):
+1. **Layout-фикс работает**: statusView ВИДЕН под панелью [72,792]→[1848,845]
+   (в build120 его не было в иерархии вообще — 0 px в right-колонке).
+2. **Тап «▶ СМОТРЕТЬ» при битом источнике даёт видимое сообщение** вместо тишины:
+   - Filmix-режим без потоков → «Filmix: потоков нет. Переключитесь на Rezka.»
+   - Загрузка карточки → «Filmix: не найдено. Вернитесь на Rezka.»
+   - Оба сообщения — statusView под панелью, плеер не открывается, фокус в DetailActivity.
+3. **Полная цепочка в logcat** (t17_4_load_trace.txt):
+   `fetchMovie: no initCDN (walled?)` → `walled page: id 89154` →
+   `no embedded streams -> ajax probe` → `стримов нет -> Filmix fallback` →
+   `FilmixApi: search failed: proxyerror` → 0 results.
+   Т.е. для walled-Rezka карта идёт Rezka-wall → авто-fallback Filmix → видимый статус.
+   Ветка PREMIUM_REQUIRED (premium_content=1) использует тот же showPlayStatus() —
+   покрыта юнит-тестами PlayStatusMessageTest.
+
+### 🐛 Побочные находки
+- **Скриншот ≠ координаты тапов**: screencap отдаёт 1200×675, а `input tap` — в
+  device-пикселях 1920×1080 (×1.6). Из-за этого вчерашний вывод «тапы по середине
+  карточки не работают» был ЛОЖНЫМ — тапы просто попадали не туда (один — в сайдбар).
+  Карточка кликабельна целиком (PosterCard, MainActivity.kt:551).
+- **Logcat-ловушка**: ветка «Filmix: потоков нет» (DetailActivity.kt:1531) не логирует
+  ничего; после `logcat -c` буфер выглядит пустым. Трассировки play: ловить только
+  на Rezka-ветке, либо фильтровать по тегам RezkaTV/FilmixApi.
+- **FilmixApi со стика: `proxyerror: use of closed network connection`** — поиск Filmix
+  падает сетевой ошибкой (кандидат в задачи: filmix.my со стика, уже в очереди).
+
+### Итог
+T17 закрыт: T17.1 ✅ T17.2 ✅ T17.3 ✅ T17.4 ✅. Тихий отказ устранён — любой
+исход блокировки теперь виден юзеру.
+⏳ Очередь: постеры kinogo-hd.moy.su → filmix.my со стика (proxyerror?) → T14 Zona regvis.

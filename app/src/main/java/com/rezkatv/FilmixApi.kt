@@ -120,12 +120,35 @@ object FilmixApi {
 
     val SITE_MIRRORS = listOf("https://filmix.gg", "https://filmix.my")
 
+    // === МОБИЛЬНОЕ API v2 (filmixapp.cyou) — основной путь Filmix (19.12) ===
+    // Протокол выверен живьём 19.12 (см. docs/FILMIX_API.md): чистый JSON, plain HTTP,
+    // без Cloudflare/uTLS — обходит TSPU-блок filmix.* и gomobile-глюк «proxyerror».
+    // ЖИВЫЕ ссылки (проверка 19.12): поиск, сериалы (playlist -> mp4 с %s=качество).
+    // МЁРТВЫЕ: player_links.movie (404/«заблокировано правообладателем») — фильмы
+    // пока идут через site-sphinx-путь (17.12).
+    private const val MOBILE_API = "http://filmixapp.cyou/api/v2"
+    private val MOBILE_DEV = mapOf(
+        "user_dev_id" to "c1nemax00000001",
+        "user_dev_name" to "go-filmix",
+        "user_dev_vendor" to "Xiaomi",
+        "user_dev_os" to "11",
+        "user_dev_apk" to "2.0.9"
+    )
+    // OkHttp без uTLS-фабрики: API работает по http, TLS-отпечаток не проверяется.
+    private val httpPlain: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .build()
+    }
+
     private val cookies = HashMap<String, String>()
     private val pageCache = java.util.concurrent.ConcurrentHashMap<Int, String>()
     @Volatile private var loggedIn = false
     fun clearAuthentication() { synchronized(cookies) { cookies.clear(); loggedIn = false } }
 
-    data class FilmixItem(val id: Int, val title: String, val year: Int, val section: Int, val url: String = "")
+    data class FilmixItem(val id: Int, val title: String, val year: Int, val section: Int, val url: String = "", val poster: String = "")
     data class MovieTranslation(val name: String, val qualities: List<StreamQuality>)
     data class SeriesEpisode(val season: Int, val number: Int, val title: String, val qualities: List<StreamQuality>)
     data class SeriesData(val translations: List<String>, val episodes: List<SeriesEpisode>)
@@ -223,7 +246,31 @@ object FilmixApi {
 
     // ---------- Поиск (sphinx_search.php) ----------
 
+    /**
+     * Поиск (19.12): основной — мобильное API v2 (чистый JSON, plain HTTP).
+     * СЕРИАЛЫ (section=7): mobile-идентификаторы + живые playlist-ссылки.
+     * ФИЛЬМЫ: mobile player_links.movie мертвы (404, проверка 19.12) — для фильмов
+     * берём site-sphinx (рабочий пайплайн 17.12, site-id + player-data);
+     * если sphinx недоступен — last resort mobile-фильмы (явный отказ вместо тишины).
+     */
     fun search(query: String): List<FilmixItem> {
+        val mobile = runCatching { mobileSearch(query) }.getOrElse {
+            android.util.Log.w("FilmixApi", "mobile search failed: ${it.javaClass.simpleName}: ${it.message}")
+            emptyList()
+        }
+        val series = mobile.filter { it.section == 7 }
+        val siteAll = runCatching { searchSite(query) }.getOrElse {
+            android.util.Log.w("FilmixApi", "site search failed: ${it.javaClass.simpleName}: ${it.message}")
+            emptyList()
+        }
+        val movies = siteAll.filter { it.section != 7 }
+            .ifEmpty { mobile.filter { it.section != 7 } }
+        val out = (movies + series).take(15)
+        android.util.Log.i("FilmixApi", "search '$query': ${out.size} (movies=${movies.size}, series=${series.size}; site=${siteAll.size}, mobile=${mobile.size})")
+        return out
+    }
+
+    private fun searchSite(query: String): List<FilmixItem> {
         return try {
             val body = postForm("$BASE/engine/ajax/sphinx_search.php",
                 "story=" + URLEncoder.encode(query, "UTF-8") + "&q=" + URLEncoder.encode(query, "UTF-8"),
@@ -614,10 +661,122 @@ object FilmixApi {
         return digits.toIntOrNull()
     }
 
+    // ---------- Мобильное API v2 (filmixapp.cyou) ----------
+
+    /** id из мобильного поиска — отдельное адресное пространство (не путать с site-id). */
+    private val mobileIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+    private val mobilePostCache = java.util.concurrent.ConcurrentHashMap<Int, org.json.JSONObject>()
+
+    private fun mobileGet(path: String, extra: Map<String, String> = emptyMap()): String {
+        val q = StringBuilder()
+        for ((k, v) in MOBILE_DEV + extra) {
+            if (q.isNotEmpty()) q.append('&')
+            q.append(k).append('=').append(URLEncoder.encode(v, "UTF-8"))
+        }
+        val req = Request.Builder().url("$MOBILE_API/$path?$q").header("User-Agent", UA).build()
+        httpPlain.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) throw java.io.IOException("mobile $path: HTTP ${resp.code}")
+            return resp.body?.string() ?: ""
+        }
+    }
+
+    private fun mobileSearch(query: String): List<FilmixItem> {
+        val arr = org.json.JSONArray(mobileGet("search", mapOf("story" to query)))
+        val out = mutableListOf<FilmixItem>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val id = o.optInt("id")
+            if (id <= 0) continue
+            val title = o.optString("title").ifBlank { slugToRuTitle(o.optString("alt_name")) }
+            val section = if (o.optInt("section") == 7) 7 else 1
+            mobileIds.add(id)
+            out.add(FilmixItem(id, title, o.optInt("year"), section, o.optString("post_url"), o.optString("poster")))
+        }
+        return out
+    }
+
+    private fun mobilePost(postId: Int): org.json.JSONObject? {
+        mobilePostCache[postId]?.let { return it }
+        return try {
+            val o = org.json.JSONObject(mobileGet("post/$postId"))
+            mobilePostCache[postId] = o
+            o
+        } catch (e: Throwable) {
+            android.util.Log.w("FilmixApi", "mobile post $postId: ${e.javaClass.simpleName}: ${e.message}")
+            null
+        }
+    }
+
+    /** Фильм: mobile player_links.movie (19.12 — ссылки мертвы, но пробуем насякий). */
+    private fun fetchMovieMobile(postId: Int): List<MovieTranslation> {
+        val post = mobilePost(postId) ?: return emptyList()
+        val arr = post.optJSONObject("player_links")?.optJSONArray("movie") ?: return emptyList()
+        val out = mutableListOf<MovieTranslation>()
+        for (i in 0 until arr.length()) {
+            val tr = arr.getJSONObject(i)
+            val link = tr.optString("link")
+            if (link.isBlank()) continue
+            val name = tr.optString("translation").ifBlank { "Перевод ${i + 1}" }
+            // Одна ссылка на все качества: в имени файла кортеж "[2160,,1080,720,480,]",
+            // CDN сам режет по уровню доступа. Помечаем как 1080p (информативно).
+            out.add(MovieTranslation(name, listOf(StreamQuality("1080p", link))))
+        }
+        android.util.Log.i("FilmixApi", "movie $postId (mobile): ${out.size} translations")
+        return out
+    }
+
+    /** Сериал: mobile playlist — {сезон: {перевод: {эпизод: {link с %s, qualities}}}}. */
+    private fun fetchSeriesMobile(postId: Int): org.json.JSONObject? =
+        mobilePost(postId)?.optJSONObject("player_links")?.optJSONObject("playlist")
+
+    private fun fetchSeriesTranslationsMobile(postId: Int): List<String> {
+        val pl = fetchSeriesMobile(postId) ?: return emptyList()
+        val names = LinkedHashSet<String>()
+        for (sk in pl.keys().asSequence()) {
+            val season = pl.optJSONObject(sk) ?: continue
+            for (tk in season.keys().asSequence()) names.add(tk)
+        }
+        return names.toList()
+    }
+
+    private fun fetchSeriesEpisodesMobile(postId: Int, translation: String): List<SeriesEpisode> {
+        val pl = fetchSeriesMobile(postId) ?: return emptyList()
+        val out = mutableListOf<SeriesEpisode>()
+        for (sk in pl.keys().asSequence()) {
+            val seasonNum = sk.toIntOrNull() ?: continue
+            val season = pl.optJSONObject(sk) ?: continue
+            val tr = season.optJSONObject(translation) ?: continue
+            for (ek in tr.keys().asSequence()) {
+                val ep = tr.optJSONObject(ek) ?: continue
+                val link = ep.optString("link")
+                if (link.isBlank()) continue
+                val epNum = ek.toIntOrNull() ?: (out.size + 1)
+                val quals = ep.optJSONArray("qualities")
+                val qlist = mutableListOf<StreamQuality>()
+                if (quals != null) {
+                    for (qi in 0 until quals.length()) {
+                        val q = quals.optInt(qi)
+                        if (q > 0) qlist.add(StreamQuality("${q}p", link.replace("%s", q.toString())))
+                    }
+                } else qlist.add(StreamQuality("auto", link))
+                out.add(SeriesEpisode(seasonNum, epNum, "Серия $epNum", qlist))
+            }
+        }
+        android.util.Log.i("FilmixApi", "series $postId (mobile) [$translation]: ${out.size} episodes")
+        return out
+    }
+
     // ---------- Публичное API ----------
 
     /** Фильм: список переводов с качествами. */
     fun fetchMovie(postId: Int): List<MovieTranslation> {
+        if (postId in mobileIds) {
+            // mobile-ссылки на фильмы мертвы (19.12) — но пробуем: вдруг починят.
+            val mob = fetchMovieMobile(postId)
+            if (mob.isNotEmpty()) return mob
+            android.util.Log.w("FilmixApi", "movie $postId (mobile): потоков нет (ссылки 404/заблокированы)")
+            return emptyList() // явный отказ -> T17-сообщение, а не тишина
+        }
         val pageUrl = pageUrlFor(postId)
         val out = mutableListOf<MovieTranslation>()
         for ((name, dec) in playerDataDecoded(postId)) {
@@ -646,11 +805,19 @@ object FilmixApi {
 
     /** Сериал: имена переводов. */
     fun fetchSeriesTranslations(postId: Int): List<String> {
+        if (postId in mobileIds) {
+            val names = fetchSeriesTranslationsMobile(postId)
+            if (names.isNotEmpty()) return names
+        }
         return playerDataDecoded(postId).filter { it.value != null }.keys.toList()
     }
 
     /** Сериал: эпизоды выбранного перевода (перевод = http-манифест -> JSON плейлист). */
     fun fetchSeriesEpisodes(postId: Int, translation: String): List<SeriesEpisode> {
+        if (postId in mobileIds) {
+            val mob = fetchSeriesEpisodesMobile(postId, translation)
+            if (mob.isNotEmpty()) return mob
+        }
         val pageUrl = pageUrlFor(postId)
         val dec = playerDataDecoded(postId)[translation] ?: return emptyList()
         val trimmed = dec.trim()

@@ -17,8 +17,8 @@ android {
         applicationId = "com.rezkatv"
         minSdk = 21
         targetSdk = 34
-        versionCode = 119
-        versionName = "1.0-build119"
+        versionCode = 122
+        versionName = "1.0-build122"
     }
 
     compileOptions {
@@ -71,4 +71,12 @@ dependencies {
     // для test-класспада (android.jar в юнит-тестах — стабы, JSON не распарсятся).
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
+}
+
+// 19.12 (T17): жёсткий лимит памяти для test-executor JVM —
+// машина в дефиците commit (DOS 1455), дефолтный форк не стартует.
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "256m"
+    jvmArgs("-XX:+UseSerialGC", "-XX:MaxMetaspaceSize=192m")
+    maxParallelForks = 1
 }

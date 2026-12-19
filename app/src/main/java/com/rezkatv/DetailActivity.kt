@@ -49,6 +49,10 @@ class DetailActivity : Activity() {
     private var mTransId: Int? = null
     private var mStreams: List<StreamQuality> = emptyList()
 
+    // --- T15.2: Kinokong — полный источник (каталог+жанры+плеер) ---
+    private var useKinokong = false
+    private var kUuid = ""
+
     private lateinit var titleView: TextView
     private lateinit var descView: TextView
     private lateinit var translatorsLayout: LinearLayout
@@ -97,6 +101,18 @@ class DetailActivity : Activity() {
             setPadding(Ui.dp(24), Ui.dp(24), Ui.dp(30), Ui.dp(24))
         }
         rootBg.addView(panel)
+
+        // T17.3: statusView BELOW the panel (not inside right column).
+        // Root cause: statusView was last child of 'right' (MATCH_PARENT height in horizontal
+        // panel). Panel height = poster height (648px). Right column content fills exactly 648px.
+        // statusView got 0 height → invisible → uiautomator skipped it → "тихий отказ".
+        // Fix: place statusView in rootBg below panel where it's never constrained by poster.
+        statusView = TextView(this).apply {
+            setTextColor(Ui.GOLD)
+            textSize = 12f
+            setPadding(0, Ui.dp(10), 0, 0)
+        }
+        rootBg.addView(statusView)
 
         // левая колонка — постер
         posterView = ImageView(this).apply {
@@ -209,13 +225,6 @@ class DetailActivity : Activity() {
         actions.addView(backBtn)
         right.addView(actions)
 
-        statusView = TextView(this).apply {
-            setTextColor(Ui.GOLD)
-            textSize = 12f
-            setPadding(0, Ui.dp(10), 0, 0)
-        }
-        right.addView(statusView)
-
         val overlay = FrameLayout(this)
         overlay.addView(
             scroll,
@@ -258,6 +267,12 @@ class DetailActivity : Activity() {
                 }
                 if (pid > 0) loadFilmixById(pid)
                 else runOnUiThread { progress.visibility = View.GONE; statusView.text = "Filmix: id не найден" }
+                return@Thread
+            }
+            // T15.2: Kinokong — карточка из JSON API /api/films/{uuid}, плеер из players[]
+            // (живой только Collaps). DOM-страница /film/{uuid} = SPA, не парсим.
+            KinokongApi.uuidFromUrl(url)?.let { uuid ->
+                loadKinokong(uuid)
                 return@Thread
             }
             try {
@@ -427,8 +442,9 @@ class DetailActivity : Activity() {
         titleView.text = movie.title
         descView.text = movie.description
         eyebrowView.text = (if (movie.isSeries) "СЕРИАЛ" else "ФИЛЬМ") +
-            (if (useMirrors) "  •  MIRRORS" else if (useFilmix) "  •  FILMIX" else "  •  REZKA")
-        val posterUrl = movie.poster.ifBlank { extraPoster }
+            (if (useKinokong) "  •  KINOKONG" else if (useMirrors) "  •  MIRRORS" else if (useFilmix) "  •  FILMIX" else "  •  REZKA")
+        // T15.3: постер-CDN Kinokong блокируется на TLS/SNI — https→http rewrite перед Glide
+        val posterUrl = KinokongApi.posterRewrite(movie.poster.ifBlank { extraPoster })
         if (posterUrl.isNotBlank() && posterView.drawable == null) {
             try {
                 com.bumptech.glide.Glide.with(this)
@@ -442,7 +458,18 @@ class DetailActivity : Activity() {
         tRow.removeAllViews()
         translatorsLayout.visibility = View.VISIBLE
         mirrorsLayout.visibility = View.GONE
-        if (useMirrors) {
+        if (useKinokong) {
+            // T15.2: озвучки из Collaps-embed (audio.names) — информационные чипсы;
+            // выбор дорожки — внутри плеера (мульти-аудио master.m3u8, ExoPlayer треки).
+            val names = (mCollaps?.audioNames ?: emptyList()).filter { it.isNotBlank() }.distinct()
+            if (names.isEmpty()) translatorsLayout.visibility = View.GONE
+            for (n in names) {
+                val b = Ui.makeChip(this, n)
+                b.isFocusable = false
+                b.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, Ui.dp(34)).also { it.marginEnd = Ui.dp(7) }
+                tRow.addView(b)
+            }
+        } else if (useMirrors) {
             // озвучки из Alloha fileList
             val tr = mAlloha?.translations ?: emptyList()
             if (tr.isEmpty()) translatorsLayout.visibility = View.GONE
@@ -553,7 +580,7 @@ class DetailActivity : Activity() {
         }
         // T13.3 (Astra §2): кнопка панели серий — только сериал на источнике Зеркала с эпизодами;
         // для фильмов блок скрыт
-        seasonsBtn.visibility = if (movie.isSeries && useMirrors && (mCollaps?.episodes?.size ?: 0) > 0) View.VISIBLE else View.GONE
+        seasonsBtn.visibility = if (movie.isSeries && (useMirrors || useKinokong) && (mCollaps?.episodes?.size ?: 0) > 0) View.VISIBLE else View.GONE
 
         // T13.3: render() перестраивает чипы под панелью и мог сбрасывать фокус —
         // если панель открыта, возвращаем фокус на её серию (полевой баг: фокус уходил на карточку)
@@ -565,6 +592,11 @@ class DetailActivity : Activity() {
 
     private fun onSourceToggle() {
         val movie = info ?: return
+        // T15.2: Kinokong — полный источник; переключения нет (карточка живёт только здесь).
+        if (useKinokong) {
+            statusView.text = "Kinokong: единственный источник для этой карточки"
+            return
+        }
         // цикл: Rezka → Filmix → Зеркала → Rezka
         val next = if (!useFilmix && !useMirrors) 1 else if (useFilmix) 2 else 0
         useFilmix = next == 1
@@ -582,6 +614,25 @@ class DetailActivity : Activity() {
             1 -> loadFilmix()
             2 -> loadMirrors()
             else -> render(movie)
+        }
+    }
+
+    /** T17.3: единственная точка показа результата «СМОТРЕТЬ»: statusView + Toast + лог.
+     *  Toast независим от view-иерархии — если statusView по какой-то причине не отрисуется,
+     *  сообщение всё равно дойдёт до пользователя. Логи трассируют каждый шаг для отладки. */
+    private fun showPlayStatus(msg: String) {
+        android.util.Log.i("RezkaTV", "play: showPlayStatus inst=${hashCode()} msg=${msg.take(80)}")
+        runOnUiThread {
+            playButton.isEnabled = true
+            statusView.visibility = View.VISIBLE
+            statusView.text = msg
+            statusView.requestLayout()
+            try {
+                android.widget.Toast.makeText(this, msg, android.widget.Toast.LENGTH_LONG).show()
+            } catch (t: Throwable) {
+                android.util.Log.w("RezkaTV", "play: toast failed: ${t.javaClass.simpleName}")
+            }
+            android.util.Log.i("RezkaTV", "play: status applied inst=${hashCode()} text=${msg.take(60)}")
         }
     }
 
@@ -1084,6 +1135,8 @@ class DetailActivity : Activity() {
     private fun showEpisodePanel() {
         val movie = info ?: return
         val col = mCollaps ?: return
+        // T15.2: указатель последней серии — в пространстве имён текущего источника
+        val ptrSrc = if (useKinokong) "kinokong" else "collaps"
         val eps = col.episodes
         if (eps.isEmpty()) return
         val seasons = eps.map { it.season }.distinct().sorted()
@@ -1140,7 +1193,7 @@ class DetailActivity : Activity() {
             epsHeader.text = "СЕЗОН $selSeason — СЕРИИ"
             epsBox.removeAllViews()
             val list = eps.filter { it.season == selSeason }.sortedBy { it.episode.toIntOrNull() ?: 0 }
-            val ptr = lastEpisode("collaps", movie)
+            val ptr = lastEpisode(ptrSrc, movie)
             for (ep in list) {
                 val marks = StringBuilder()
                 if (ep.blocked) marks.append(" · заблокировано") else if (ep.hls == null) marks.append(" · нет потока")
@@ -1242,7 +1295,7 @@ class DetailActivity : Activity() {
         panelEpBox = epsBox
         addContentView(panel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         // фокус: серия, выбранная/последняя просмотренная (Astra §2: восстановление фокуса)
-        val focusTarget = explicitEpisode?.second ?: lastEpisode("collaps", movie)?.second
+        val focusTarget = explicitEpisode?.second ?: lastEpisode(ptrSrc, movie)?.second
         pendingPanelFocus = focusTarget
         panel.post { reapplyPanelFocus() }
     }
@@ -1255,17 +1308,18 @@ class DetailActivity : Activity() {
         panelWasOpen = false
     }
 
-    private fun startCollapsPlayer(movie: MovieInfo) {
+    private fun startCollapsPlayer(movie: MovieInfo, src: String = "collaps") {
         val col = mCollaps ?: return
+        val label = if (src == "kinokong") "Kinokong" else "Зеркала"
         // Astra UPDATE#10 §1: порядок выбора серии: явно выбранная в UI (T13.3)
         // -> последняя открытая -> валидный current -> первая доступная. Серия без hls
         // не подменяется соседней молча (статус на экране).
-        val ptr = if (movie.isSeries) lastEpisode("collaps", movie) else null
+        val ptr = if (movie.isSeries) lastEpisode(src, movie) else null
         val selEp = explicitEpisode?.let { p -> col.episodes.firstOrNull { it.season == p.first && it.episode == p.second } }
         val ep = if (selEp != null) {
             if (selEp.hls == null) {
                 android.util.Log.w("DetailActivity", "collaps: явно выбранная серия S${selEp.season}E${selEp.episode} без hls — не подменяем молча")
-                statusView.text = "Зеркала: серия S${selEp.season}E${selEp.episode} — нет потока (blocked или только DASH)"
+                statusView.text = "$label: серия S${selEp.season}E${selEp.episode} — нет потока (blocked или только DASH)"
                 return
             }
             selEp
@@ -1275,23 +1329,147 @@ class DetailActivity : Activity() {
         val hls = if (movie.isSeries && col.episodes.isNotEmpty()) ep?.hls else col.hls
         if (hls == null) {
             android.util.Log.w("DetailActivity", "collaps: нет серии с hls (blocked/premium?)")
-            statusView.text = "Зеркала: нет воспроизводимой серии"
+            statusView.text = "$label: нет воспроизводимой серии"
             return
         }
-        val key = playbackKey(movie, "collaps", ep?.season ?: col.playedSeason, ep?.episode ?: col.playedEpisode)
-        if (movie.isSeries && ep != null) saveLastEpisode("collaps", movie, ep.season, ep.episode)
-        android.util.Log.i("DetailActivity", "play: collaps key=$key")
+        val key = playbackKey(movie, src, ep?.season ?: col.playedSeason, ep?.episode ?: col.playedEpisode)
+        if (movie.isSeries && ep != null) saveLastEpisode(src, movie, ep.season, ep.episode)
+        android.util.Log.i("DetailActivity", "play: $src key=$key")
         val payload = StreamQuality("HLS (${(ep?.audioNames ?: col.audioNames).size} озвучек)", hls).let { "${it.quality}|${it.url}" }
         startActivity(Intent(this, PlayerActivity::class.java).apply {
             putExtra("streams", payload)
-            putExtra("title", "${movie.title} [Collaps]")
+            putExtra("title", "${movie.title} " + if (src == "kinokong") "[Kinokong]" else "[Collaps]")
             putExtra("movieKey", key)
             putExtra("startAt", if (key.isEmpty()) 0L else PlayerActivity.getPosition(this@DetailActivity, key))
         })
     }
 
+    // ---------- T15.2: Kinokong — загрузка карточки и воспроизведение ----------
+
+    /**
+     * Карточка из JSON API + Collaps-embed → mCollaps (та же структура makePlayer/playlist,
+     * что у datavex — PlaylistParser/datavexParse переиспользуются как есть). Для сериалов
+     * embed отдаёт seasons/episodes с hls — работает панель «Сезоны и серии» (T13.3).
+     */
+    private fun loadKinokong(uuid: String) {
+        kUuid = uuid
+        useKinokong = true
+        val fPoster = intent.getStringExtra("f_poster").orEmpty()
+        val fTitle = intent.getStringExtra("f_title").orEmpty()
+        // Стаб-карточка из extras каталога — экран не пустеет, пока ждём API
+        val stub = MovieInfo(
+            id = kotlin.math.abs(uuid.hashCode().toLong()),
+            title = fTitle.ifBlank { "Загрузка…" },
+            poster = KinokongApi.posterRewrite(fPoster),
+            description = "", isSeries = false, defaultTranslatorId = 0,
+            translators = emptyList(), episodes = emptyList()
+        )
+        info = stub
+        runOnUiThread {
+            titleView.text = stub.title
+            sourceButton.text = "Источник: Kinokong"
+            sourceButton.background = Ui.rounded(Ui.ACCENT, 10)
+            sourceButton.setTextColor(Ui.ACCENT_DARK)
+        }
+        Thread {
+            if (isFinishing || isDestroyed) return@Thread
+            val api = KinokongApi.fetchMovie(uuid)
+            if (api == null) {
+                runOnUiThread {
+                    progress.visibility = View.GONE
+                    statusView.text = "Kinokong: карточка не получена (сеть/API)"
+                }
+                return@Thread
+            }
+            // T15.1: из players[] живой только Collaps — остальные (alloha/HDVB/lumex) мертвы
+            // глобально и не пробуются (экономия тайм-аутов). Трейлеры исключены.
+            val player = KinokongApi.pickCollapsPlayer(api)
+            var cs: MirrorsApi.CollapsStreams? = null
+            var playerErr: String? = null
+            when {
+                api.blocked -> playerErr = "playbackBlocked=true (блокировка на стороне источника)"
+                player == null -> playerErr = "в players[] нет рабочего плеера (жив только Collaps, T15.1)"
+                else -> {
+                    val html = KinokongApi.fetchEmbedHtml(player.url)
+                    if (html != null) cs = MirrorsApi.datavexParse(html)
+                    if (cs == null) playerErr = "embed не отдал поток (blocked/структура плеера изменилась)"
+                }
+            }
+            if (isFinishing) return@Thread
+            val movie = MovieInfo(
+                id = kotlin.math.abs(uuid.hashCode().toLong()),
+                title = api.title,
+                poster = api.poster.ifBlank { KinokongApi.posterRewrite(fPoster) },
+                description = listOfNotNull(
+                    api.genres.takeIf { it.isNotEmpty() }?.joinToString(", ") { "Жанр: $it" },
+                    api.description.takeIf { it.isNotBlank() }
+                ).joinToString("\n\n"),
+                isSeries = (cs?.episodes?.size ?: 0) > 0,
+                defaultTranslatorId = 0,
+                translators = emptyList(), episodes = emptyList()
+            )
+            info = movie
+            mCollaps = cs
+            mCollapsAt = if (cs != null) System.currentTimeMillis() else 0L
+            android.util.Log.i(
+                "KinokongApi",
+                "kinokong card: uuid=$uuid title=${api.title} series=${movie.isSeries} " +
+                    "players=${api.players.size} collaps=${player?.url != null} streams=${cs != null} " +
+                    "audio=${cs?.audioNames?.size ?: 0} episodes=${cs?.episodes?.size ?: 0}"
+            )
+            runOnUiThread {
+                render(movie)
+                statusView.setTextColor(Ui.GOLD)
+                statusView.text = when {
+                    cs == null -> "Kinokong: поток не найден — $playerErr"
+                    movie.isSeries -> "Kinokong: ${cs!!.episodes.size} эп., ${cs!!.audioNames.size} озвучек — «СМОТРЕТЬ» / «Сезоны и серии»"
+                    else -> "Kinokong: поток готов (${cs!!.audioNames.size} озвучек) — «СМОТРЕТЬ»"
+                }
+                if (cs == null) statusView.setTextColor(0xFFEF4444.toInt())
+            }
+        }.start()
+    }
+
+    /** T15.2: свежий Collaps-embed (подписанные interkh-ссылки живут ~10 сут, но переспрашиваем). */
+    private fun refreshKinokongLinks(): Boolean {
+        if (kUuid.isBlank()) return false
+        val api = KinokongApi.fetchMovie(kUuid) ?: return false
+        val player = KinokongApi.pickCollapsPlayer(api) ?: return false
+        val html = KinokongApi.fetchEmbedHtml(player.url) ?: return false
+        val cs = MirrorsApi.datavexParse(html) ?: return false
+        mCollaps = cs
+        mCollapsAt = System.currentTimeMillis()
+        android.util.Log.i("KinokongApi", "kinokong refresh: свежая ссылка, audio=${cs.audioNames.size} episodes=${cs.episodes.size}")
+        return true
+    }
+
+    /** T15.2: просмотр Kinokong = Collaps embed → master.m3u8 (interkh) → ExoPlayer, как Rezka. */
+    private fun onPlayKinokong(movie: MovieInfo) {
+        val col = mCollaps
+        // T12c-аналог: подпись свежая ~10 сут — обновляем только если ссылки нет или ей >6ч
+        val fresh = col != null && System.currentTimeMillis() - mCollapsAt <= 6 * 3600_000L
+        if (fresh) {
+            startCollapsPlayer(movie, "kinokong")
+            return
+        }
+        statusView.text = if (col != null) "Kinokong: обновление ссылки..." else "Kinokong: поиск потока..."
+        playButton.isEnabled = false
+        Thread {
+            val ok = refreshKinokongLinks()
+            runOnUiThread {
+                playButton.isEnabled = true
+                if (ok || mCollaps != null) startCollapsPlayer(movie, "kinokong")
+                else statusView.text = "Kinokong: поток не найден — попробуйте позже"
+            }
+        }.start()
+    }
+
     private fun onPlayClick() {
         val movie = info ?: return
+        if (useKinokong) {
+            onPlayKinokong(movie)
+            return
+        }
         if (useMirrors) {
             val iframe = mAlloha
             if (iframe == null) {
@@ -1370,6 +1548,7 @@ class DetailActivity : Activity() {
             return
         }
         if (streams.isEmpty()) {
+            android.util.Log.i("RezkaTV", "play: click inst=${hashCode()} streams empty -> loading")
             statusView.text = "Загрузка потоков..."
             playButton.isEnabled = false
             Thread {
@@ -1422,28 +1601,23 @@ class DetailActivity : Activity() {
                     }
                     freshOnlyTid = false
                     streams = filtered.kept
-                    runOnUiThread {
-                        playButton.isEnabled = true
-                        when {
-                            streams.isEmpty() && filtered.status == StubCheck.StreamStatus.PREMIUM_REQUIRED ->
-                                statusView.text = "⚠️ Премиум-контент: Rezka отдаёт заглушку (premium_content=1). Требуется подписка или Filmix."
-                            streams.isEmpty() && filtered.status == StubCheck.StreamStatus.NETWORK_ERROR ->
-                                statusView.text = "⚠️ Сеть не дала проверить потоки (NETWORK_ERROR). Попробуйте позже."
-                            streams.isEmpty() && list.isNotEmpty() ->
-                                statusView.text = "⚠️ Стена/заглушка: вместо фильма пришёл клип. Попробуйте другое зеркало/озвучку."
-                            streams.isEmpty() ->
-                                statusView.text = "Поток не найден (EMPTY_STREAM). Попробуйте другое зеркало/позже."
-                            filtered.stubbed > 0 ->
-                                statusView.text = "Качества: " + streams.joinToString(", ") { it.quality } + "  (заглушек отсеяно: ${filtered.stubbed})"
-                            else ->
-                                statusView.text = "Качества: " + streams.joinToString(", ") { it.quality }
-                        }
-                    }
+                    // T17.3: сообщение через единую точку показа (statusView + Toast + лог).
+                    val msg = PlayStatusMessage.forBlockedOutcome(
+                        keptCount = streams.size,
+                        rawCount = list.size,
+                        stubbed = filtered.stubbed,
+                        status = filtered.status,
+                        qualities = streams.map { it.quality },
+                    )
+                    android.util.Log.i(
+                        "RezkaTV",
+                        "play: thread done inst=${hashCode()} kept=${streams.size} raw=${list.size} " +
+                            "stubbed=${filtered.stubbed} status=${filtered.status}"
+                    )
+                    showPlayStatus(msg)
                 } catch (e: Exception) {
-                    runOnUiThread {
-                        playButton.isEnabled = true
-                        statusView.text = "Ошибка: ${e.message}"
-                    }
+                    android.util.Log.w("RezkaTV", "play: thread error inst=${hashCode()}: ${e.javaClass.simpleName}: ${e.message}")
+                    showPlayStatus("Ошибка: ${e.message}")
                 }
             }.start()
             return
@@ -1483,7 +1657,7 @@ class DetailActivity : Activity() {
             .putString("v2:series:$source:${movie.id}:last", "$season:$episode").apply()
     }
 
-    private fun activeSource(): String = if (useFilmix) "filmix" else if (useMirrors) "collaps" else "rezka"
+    private fun activeSource(): String = if (useKinokong) "kinokong" else if (useFilmix) "filmix" else if (useMirrors) "collaps" else "rezka"
 
     private fun playbackKey(movie: MovieInfo, source: String, season: Int?, episode: String?): String = when {
         !movie.isSeries -> progressKey(movie)

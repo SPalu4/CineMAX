@@ -198,7 +198,12 @@ object Ui {
         fun bind(item: RezkaItem) {
             titleView.text = item.title
             // Источник карточки — по хосту URL (Rezka-фолбэк 18.12)
-            subView.text = if (item.url.contains("filmix.")) "HD · filmix" else "HD · rezka"
+            // Бейдж источника — по хосту URL (Фаза 2: добавлен Kinokong).
+            subView.text = when {
+                item.url.contains("filmix.") -> "HD · filmix"
+                item.url.contains("kinokong") -> "HD · kinokong"
+                else -> "HD · rezka"
+            }
             if (item.poster.isNotBlank()) {
                 if (tag != item.poster) {
                     tag = item.poster
@@ -217,20 +222,24 @@ object Ui {
 
         /** Загрузка постера через Glide с disk+memory cache (по совету Астры). */
         private fun loadPoster(url: String) {
+            // T15.3: постер-CDN Kinokong (kinogo-hd.moy.su / kinokong.day|.es|.is) блокируется
+            // на TLS/SNI (SSL handshake timeout) — https→http rewrite; http:80 отдаёт
+            // валидный JPEG (poster_http_check.txt). Cleartext разрешён в манифесте.
+            val urlRw = KinokongApi.posterRewrite(url)
             // 18.12: bind() вызывается из фонового потока loadSingle — Glide .into()
             // требует главный поток (IllegalArgumentException без обёртки).
             image.post {
             try {
                 // CDN filmix требует Referer/UA — шлём GlideUrl с заголовками
-                val model: Any = if (url.contains("filmix") || url.contains("thumbs.")) {
+                val model: Any = if (urlRw.contains("filmix") || urlRw.contains("thumbs.")) {
                     com.bumptech.glide.load.model.GlideUrl(
-                        url,
+                        urlRw,
                         com.bumptech.glide.load.model.LazyHeaders.Builder()
                             .addHeader("Referer", "https://filmix.gg/")
                             .addHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
                             .build()
                     )
-                } else url
+                } else urlRw
                 com.bumptech.glide.Glide.with(image.context)
                     .load(model)
                     .diskCacheStrategy(com.bumptech.glide.load.engine.DiskCacheStrategy.ALL)
@@ -241,7 +250,12 @@ object Ui {
                             target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>,
                             isFirstResource: Boolean
                         ): Boolean {
-                            android.util.Log.w("RezkaTV", "poster glide fail: $url")
+                            // Фаза 2: логируем РЕАЛЬНУЮ причину (403 / SSL / timeout),
+                            // а не просто «fail» — rootCauses GlideException.
+                            val cause = e?.rootCauses?.joinToString("; ") {
+                                "${it.javaClass.simpleName}: ${it.message?.take(90)}"
+                            } ?: "unknown"
+                            android.util.Log.w("RezkaTV", "poster glide fail: $urlRw | $cause")
                             placeholder.visibility = View.VISIBLE
                             return false
                         }
@@ -250,7 +264,7 @@ object Ui {
                             target: com.bumptech.glide.request.target.Target<android.graphics.drawable.Drawable>,
                             dataSource: com.bumptech.glide.load.DataSource, isFirstResource: Boolean
                         ): Boolean {
-                            android.util.Log.i("RezkaTV", "poster glide ok: $url")
+                            android.util.Log.i("RezkaTV", "poster glide ok: $urlRw")
                             placeholder.visibility = View.GONE
                             return false
                         }

@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var sideList: LinearLayout
     private var activeChip = "Все фильмы"
+    private lateinit var sourceButton: TextView
 
     // Иконки категорий — из референса MAXimaTOR-TV-v3.html (.category button .ico)
     private val catIcons = mapOf(
@@ -43,6 +44,12 @@ class MainActivity : Activity() {
         "Сериалы" to "seria/",
         "Аниме" to "film/animes/"
     )
+
+    // Фаза 2: счётчик поколений загрузки. Каждый loadSingle инкрементит его и
+    // запоминает своё значение; рендер происходит только если поколение не сменилось.
+    // Это предотвращает гонку: медленная стартовая загрузка (Rezka ~20с) не должна
+    // перезаписывать результат более нового переключения источника (Kinokong).
+    @Volatile private var loadGen = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +93,22 @@ class MainActivity : Activity() {
         }
         topBar.addView(brand)
         topBar.addView(logo)
+        sourceButton = TextView(this).apply {
+            text = "${SourceManager.activeSource().name} ▾"
+            setTextColor(Ui.MUTED)
+            textSize = 12f
+            gravity = Gravity.CENTER_VERTICAL
+            isFocusable = true
+            defaultFocusHighlightEnabled = false
+            background = android.graphics.drawable.StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), Ui.rounded(0x14FFFFFF, 12, Ui.FOCUS, 2))
+                addState(intArrayOf(), Ui.rounded(0x0BFFFFFF, 12, Ui.STROKE, 1))
+            }
+            setPadding(Ui.dp(14), Ui.dp(9), Ui.dp(14), Ui.dp(9))
+            layoutParams = LinearLayout.LayoutParams(-2, -2).also { it.marginStart = Ui.dp(12) }
+            setOnClickListener { showSourceSelector() }
+        }
+        topBar.addView(sourceButton)
         val spacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
         topBar.addView(spacer)
         val searchBox = TextView(this).apply {
@@ -155,6 +178,8 @@ class MainActivity : Activity() {
         setContentView(overlay)
 
         loadSingle(categories[0].first, categories[0].second)
+        // Фаза 1: авто-проверка доступности источников в фоне при старте
+        SourceManager.checkAll {}
     }
 
     private fun renderSidebar() {
@@ -194,6 +219,79 @@ class MainActivity : Activity() {
             }
             sideList.addView(item)
         }
+    }
+
+    /** Селектор источников: список с статусами доступности + «Проверить ещё раз». */
+    private fun showSourceSelector() {
+        lateinit var dialog: AlertDialog
+        val dialogLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(Ui.dp(20), Ui.dp(16), Ui.dp(20), Ui.dp(16))
+            background = Ui.rounded(Ui.PANEL, 16)
+        }
+        val title = TextView(this).apply {
+            text = "Источники"
+            setTextColor(Ui.TEXT)
+            textSize = 16f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, 0, 0, Ui.dp(12))
+        }
+        dialogLayout.addView(title)
+
+        for ((i, s) in SourceManager.sources.withIndex()) {
+            val statusStr = SourceManager.statusText(s)
+            val color = SourceManager.statusColor(s)
+            val isActive = i == SourceManager.activeIndex
+            val item = TextView(this).apply {
+                text = (if (isActive) "● " else "○ ") + "${s.name} — $statusStr"
+                setTextColor(if (isActive) Ui.ACCENT else color)
+                textSize = 14f
+                isFocusable = true
+                setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10))
+                background = Ui.pillBg(8)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).also { it.bottomMargin = Ui.dp(4) }
+                setOnClickListener {
+                    SourceManager.setActive(i)
+                    sourceButton.text = "${SourceManager.activeSource().name} ▾"
+                    dialog.dismiss()
+                    // Фаза 2: смена источника -> перезагрузить текущую категорию,
+                    // чтобы новый источник сразу вступил в силу (без повторного выбора).
+                    val cat = categories.firstOrNull { it.first == activeChip }
+                    if (cat != null) loadSingle(cat.first, cat.second)
+                }
+            }
+            dialogLayout.addView(item)
+        }
+
+        val recheckBtn = TextView(this).apply {
+            text = "Проверить ещё раз"
+            setTextColor(Ui.MUTED)
+            textSize = 13f
+            isFocusable = true
+            setPadding(Ui.dp(12), Ui.dp(10), Ui.dp(12), Ui.dp(10))
+            background = Ui.pillBg(8)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).also { it.topMargin = Ui.dp(8) }
+            setOnClickListener {
+                SourceManager.checkAll {
+                    runOnUiThread {
+                        dialog.dismiss()
+                        showSourceSelector()
+                    }
+                }
+            }
+        }
+        dialogLayout.addView(recheckBtn)
+
+        dialog = AlertDialog.Builder(this)
+            .setView(dialogLayout)
+            .create()
+        dialog.show()
     }
 
     /** Фокус на активную категорию сайдбара — фолбэк, когда в контенте нечего фокусировать. */
@@ -255,8 +353,37 @@ class MainActivity : Activity() {
     }
 
     private fun loadSingle(title: String, path: String) {
+        val myGen = ++loadGen   // захватываем поколение этой загрузки
         progress.visibility = View.VISIBLE
         Thread {
+            // Фаза 2: если активный источник — Kinokong и категория им поддерживается,
+            // грузим из Kinokong (РЕАЛЬНЫЕ жанры, не genre-blind rezka.fi).
+            // Неподдерживаемые категории (Сериалы/Новинки) -> фолбэк на Filmix/Rezka.
+            val kkSlug = KinokongApi.genreSlugFor(path)
+            if (SourceManager.activeSource().type == "kinokong" && kkSlug != null) {
+                try {
+                    val kk = KinokongApi.fetchCategory(kkSlug)
+                    if (kk.isNotEmpty()) {
+                        val kItems = kk
+                        runOnUiThread {
+                            if (myGen != loadGen) return@runOnUiThread
+                            progress.visibility = View.GONE
+                            contentCol.removeAllViews()
+                            val row = buildRow(title, kItems, count = "${kItems.size} · Kinokong")
+                            contentCol.addView(row)
+                            contentCol.post {
+                                val cur = currentFocus
+                                if (isInContent(cur)) {
+                                    val f = firstFocusableIn(contentCol); if (f != null) f.requestFocus()
+                                } else if (!isInSidebar(cur)) focusActiveSidebar()
+                            }
+                        }
+                        return@Thread
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.w("RezkaTV", "Kinokong '$path' failed: ${e.javaClass.simpleName} — фолбэк на Filmix/Rezka")
+                }
+            }
             // 1) Основной источник — Filmix. Ошибку НЕ маскируем: фиксируем и показываем в фолбэке.
             // T8c: Filmix и Rezka грузятся ПАРАЛЛЕЛЬНО — карточки больше не ждут
             // ~1 минуты прямых таймаутов Filmix (3+2+2 попытки × dial+sleep).
@@ -301,7 +428,7 @@ class MainActivity : Activity() {
             var items: List<RezkaItem>? = rezkaItems
             var source = "Rezka"
             if (items != null) {
-                runOnUiThread { renderList(title, items!!, source, filmixErr, rezkaErr, path) }
+                runOnUiThread { if (myGen == loadGen) renderList(title, items!!, source, filmixErr, rezkaErr, path) }
                 tF.join(30_000)
                 val fItems = filmixItems
                 if (fItems != null) { items = fItems; source = "Filmix" }
@@ -321,6 +448,7 @@ class MainActivity : Activity() {
             val fErr = filmixErr
             val rErr = rezkaErr
             runOnUiThread {
+                if (myGen != loadGen) return@runOnUiThread
                 progress.visibility = View.GONE
                 contentCol.removeAllViews()
                 if (finalItems != null) {
@@ -535,7 +663,7 @@ class MainActivity : Activity() {
             if (items.isEmpty()) {
                 // Rezka-стенка не ищет — фолбэк на Filmix (sphinx)
                 try {
-                    items = FilmixApi.search(query).map { RezkaItem(it.title, it.url, "") }
+                    items = FilmixApi.search(query).map { RezkaItem(it.title, it.url, it.poster) }
                     android.util.Log.i("FilmixApi", "fallback search '$query': ${items.size}")
                 } catch (e: Exception) {
                     android.util.Log.w("FilmixApi", "filmix search failed: ${e.javaClass.simpleName}")

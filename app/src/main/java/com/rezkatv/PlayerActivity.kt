@@ -243,7 +243,7 @@ class PlayerActivity : Activity() {
         // оканчиваются на .m3u8 -> IllegalStateException "No suitable media source factory
         // found for content type: 2" и падение процесса. Ставим MIME явно + try/catch.
         val builder = MediaItem.Builder().setUri(Uri.parse(s.url))
-        val isHls = s.url.contains(".m3u8", true) || title.contains("[Collaps]", true)
+        val isHls = s.url.contains(".m3u8", true) || title.contains("[Collaps]", true) || title.contains("[Kinokong]", true)
         val isDash = s.url.contains(".mpd", true)
         when {
             isHls -> builder.setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
