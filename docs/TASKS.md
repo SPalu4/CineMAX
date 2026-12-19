@@ -157,7 +157,7 @@ StubCheck.classify → PREMIUM_REQUIRED → «оставлено=0» — пле�
 
 ## T19 — постеры каталога: kinogo-hd.moy.su (бриф: `chats/T19_kinogo_posters.md`)
 
-Статус: [~] РАЗВЕДКА ЗАВЕРШЕНА (отчёт: `chats/T19_status_recon.md`; артефакты `t19_probe/`):
+Статус: [x] ✅ ЗАКРЫТ с финальным вердиктом (UPDATE #26): 0/5 хостов постеров живы на стике по обеим схемам; постеры недостижимы без прокси; пониженный критерий выполнен (хост-статистика в логах). Разведка ниже: (отчёт: `chats/T19_status_recon.md`; артефакты `t19_probe/`):
 - API сайта: GET /api/catalog?page=N (total=89544); карточка /api/films/{uuid}.
 - Хосты постеров каталога: kinokong.es ×7 (✗ со стика), kinogo-hd.moy.su ×2 (TCP443 открыт),
   kinogoo.fm ×1 (✗), kinokong.day ×1 (✗), kinogo.is ×1 (не протестирован со стика).
@@ -168,3 +168,10 @@ StubCheck.classify → PREMIUM_REQUIRED → «оставлено=0» — пле�
 Риск вердикта: «большинство позиций» недостижимо без прокси (~25–33% максимум);
 кандидат build124: исключить kinogo-hd из https→http rewrite (443 открыт) + тест.
 related[].poster как фолбэк = постер ДРУГОГО фильма — спорно, не делать.
+
+## T20 — kinogo.is по https (build125) — ✅ ЗАКРЫТ (19.12, UPDATE #26)
+
+NO_REWRITE_HOSTS += kinogo.is; тесты 38/38; versionCode 125 на стике. Полевой вердикт
+диспетчера (21:12): kinogo.is ok=0 fail=1 DEAD ПО https — Cloudflare-гипотеза отбита.
+Хвост стрима T20-чата не потребовался: дамп статистики снят заново (t20_probe/t20_disp_final.txt).
+Побочно: rezka.fi SSLHandshakeException ×3 в тот же вечер — transient, меню деградировало честно.
