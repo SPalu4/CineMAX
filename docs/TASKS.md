@@ -131,3 +131,11 @@ StubCheck.classify → PREMIUM_REQUIRED → «оставлено=0» — пле�
 - hdrezkavktest.org → 200, но без каталога (landing).
 
 - 19.12 APK-разбор (HD-VideoBox 2.5.1): см. PROJECT_STATE.md UPDATE #15. Ключевое: 59 зеркал — РЕМОТНые (в APK только rezka.ag + kinozal.tv); механика pref_rezka_auto_mirror/check_now/mirror_status + per-source delays; filmix.my в APK нет (удалённый конфиг).
+
+## T18 — Filmix mobile v2: потоки 404 после успешного поиска (бриф: `chats/T18_filmix_streams.md`)
+
+**Полевой факт (стик, build122, 19.12 ~18:45):** поиск mobile API РАБОТАЕТ со стика
+(`site=0, mobile=1`, фильм найден id=187636), но `0 translations`, ссылки 404.
+Гипотезы: устаревший livehash (`/s/{hash}/`, TTL 2ч, FILMIX_API.md §1) / не вызывается `/post/<id>`
+/ guest-квота. T17-механика (видимые сообщения) НЕ регрессировать.
+Статус: [ ] не начата — делегировать новому чату по брифу.
