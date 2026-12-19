@@ -971,14 +971,15 @@ class DetailActivity : Activity() {
             try {
                 var results = FilmixApi.search(movie.title)
                 android.util.Log.i("FilmixApi", "search '${movie.title}': ${results.size} results")
-                var best = FilmixApi.bestMatch(movie.title, results)
+                // T21/R2: тай-брейк точных совпадений по типу карточки Rezka («Кухня»: сериал vs фильм)
+                var best = FilmixApi.bestMatch(movie.title, results, preferSeries = movie.isSeries)
                 // Filmix ищет только кириллицей — пробуем реверс-транслит Rezka-заголовка
                 if (best == null && movie.title.any { it in 'a'..'z' || it in 'A'..'Z' }) {
                     val ru = FilmixApi.translitToRu(movie.title)
                     if (ru.isNotBlank() && ru != movie.title) {
                         results = FilmixApi.search(ru)
                         android.util.Log.i("FilmixApi", "search ru '$ru': ${results.size} results")
-                        best = FilmixApi.bestMatch(ru, results)
+                        best = FilmixApi.bestMatch(ru, results, preferSeries = movie.isSeries)
                     }
                 }
                 if (best == null) {

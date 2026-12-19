@@ -169,6 +169,23 @@ StubCheck.classify → PREMIUM_REQUIRED → «оставлено=0» — пле�
 кандидат build124: исключить kinogo-hd из https→http rewrite (443 открыт) + тест.
 related[].poster как фолбэк = постер ДРУГОГО фильма — спорно, не делать.
 
+## T21 — сериалы «Кухня» через Filmix (бриф отчёта в чате 19.12; полевой перезапуск: `chats/T21b_kuhnya_field.md`)
+
+> Статус-отчёт сессии T21 (принят диспетчером 19.12): мобильный API «Кухни» structurally готов
+> (post/112528: playlist 6 сезонов × 20 эп., перевод «РОСКОМНАДЗОР», qualities [480,720] — под guest-кап 480p).
+> Фаза 1 (поиск на стике) заблокирована device-аномалией: overlay com.google.android.katniss (ipq,
+> SYSTEM_ALERT_WINDOW, слой 121000) украл фокус окна — тапы по «НАЙТИ» уходят в оверлей. Лечится
+> force-stop katniss / reboot стика — НЕ регрессия приложения.
+> Два кодовых дефекта подтверждены по коду и ПОЧИНЕНЫ в build126 (этот чат, диспетчер):
+> - R1 (клик по Filmix-карточке из поиска): mobile-search элементы без post_url -> url="" -> нет
+>   f_direct -> Rezka-путь. Фикс: synthItemUrl(id, section) = https://filmix.gg/{seria|film}/{id}-x.html
+>   (regex DetailActivity /(\d{2,7})-[a-z] его матчит, id уже в mobileIds).
+> - R2 (амфибия bestMatch): search() склеивает (movies+series), точных «Кухня» несколько — фильм 170380
+>   (2023) шёл раньше сериала 112528 -> bestMatch держал первый score=3 -> «потоков нет». Фикс:
+>   bestMatch(query, results, preferSeries = MovieInfo.isSeries) — тай-брейк точных совпадений по типу карточки Rezka.
+> Тесты: FilmixSearchSelectionTest (6 тестов, фикстура живого ответа «Кухня»); versionCode 126.
+> Осталось: полевой прогон T21b (оверлей + сабмит + трафик ≥5 мин) и UPDATE #27.
+
 ## T22 — Реестр зеркал: watchdog на ПК + публичный gist + pull на стике (бриф: `chats/T22_rezka_mirrors.md`)
 
 > Постановка (19.12, диспетчер): стик ездит на дачу — реестр зеркал публикуется в ИНТЕРНЕТЕ

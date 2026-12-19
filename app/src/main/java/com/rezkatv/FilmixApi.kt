@@ -707,7 +707,9 @@ object FilmixApi {
             val title = o.optString("title").ifBlank { slugToRuTitle(o.optString("alt_name")) }
             val section = if (o.optInt("section") == 7) 7 else 1
             mobileIds.add(id)
-            out.add(FilmixItem(id, title, o.optInt("year"), section, o.optString("post_url"), o.optString("poster")))
+            // T21/R1: пустой post_url -> синтетика (иначе клик по карточке сломан структурно)
+            val postUrl = o.optString("post_url").ifBlank { synthItemUrl(id, section) }
+            out.add(FilmixItem(id, title, o.optInt("year"), section, postUrl, o.optString("poster")))
         }
         return out
     }
@@ -950,8 +952,14 @@ object FilmixApi {
         return sb.toString()
     }
 
-    /** Лучший кандидат поиска под заголовок (нормализация + вхождение). */
-    fun bestMatch(query: String, results: List<FilmixItem>): FilmixItem? {
+    /**
+     * Лучший кандидат поиска под заголовок (нормализация + вхождение).
+     * T21/R2: при равных score — тай-брейк по ожидаемому типу (preferSeries):
+     * search() склеивает (movies + series), поэтому точный «Кухня»-фильм (170380)
+     * шёл РАНЬШЕ сериала (112528) и bestMatch держал первый score=3 -> «потоков нет».
+     * preferSeries=null — старое поведение (первый максимум), для совместимости.
+     */
+    fun bestMatch(query: String, results: List<FilmixItem>, preferSeries: Boolean? = null): FilmixItem? {
         if (results.isEmpty()) return null
         fun norm(s: String) = s.lowercase().replace(Regex("[^a-zа-яё0-9 ]"), " ").replace(Regex("\\s+"), " ").trim()
         val q = norm(query)
@@ -965,8 +973,22 @@ object FilmixApi {
                 q.contains(t) -> 1
                 else -> 0
             }
-            if (score > bestScore) { bestScore = score; best = r }
+            if (score > bestScore) { bestScore = score; best = r; continue }
+            if (score == bestScore && score > 0 && preferSeries != null && best != null) {
+                val wantSeries = (best.section == 7) == preferSeries
+                val candSeries = (r.section == 7) == preferSeries
+                if (candSeries && !wantSeries) best = r
+            }
         }
         return best ?: results.first()
     }
+
+    /**
+     * T21/R1: у мобильных search-элементов нет post_url -> url="" -> карточка в сетке
+     * результатов не получает f_direct и DetailActivity уходит в Rezka-путь (смерть T8).
+     * Синтетический URL: id уже в mobileIds, а DetailActivity вытаскивает его regex'ом
+     * /(\\d{2,7})-[a-z] — «-x»-суффикс достаточно.
+     */
+    fun synthItemUrl(id: Int, section: Int): String =
+        if (section == 7) "https://filmix.gg/seria/${id}-x.html" else "https://filmix.gg/film/${id}-x.html"
 }
